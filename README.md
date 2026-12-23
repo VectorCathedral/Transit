@@ -15,20 +15,66 @@ Transit is a train tracking app for iPhone, built with SwiftUI for Cape Town's c
 
 | Part | Status |
 |---|---|
-| iPhone app with simulated trains | Built |
+| iPhone app with simulated trains | Built, and running on an iPhone |
 | Nearest station from the phone's location | In progress |
 | Trip planner | Planned |
-| Server and database | Being designed |
+| Database | Designed, tables not created yet |
+| Server | Not started |
 | Tracking box on the train | Planned |
 
 ## Run it on your iPhone
 
-1. Finish setting up xtool if you haven't: run `xtool setup` and point it at the Xcode 26 download from Apple.
-2. Clone this repository into your WSL home folder: `git clone https://github.com/VectorCathedral/Transit.git`.
-3. Connect the iPhone with a cable and unlock it. WSL can't see USB devices on its own, so pass the phone through with Microsoft's `usbipd` tool first.
-4. In the project folder, run `xtool dev`.
+You need a Windows PC with WSL (Ubuntu), an iPhone on iOS 18 or later, and an Apple ID. A free one works.
 
-It needs iOS 18 or later.
+### Get the code
+
+The first time, clone it into your WSL home folder:
+
+```
+git clone https://github.com/VectorCathedral/Transit.git ~/transit-app
+```
+
+After that, get the latest version with:
+
+```
+cd ~/transit-app && git pull
+```
+
+### Build it in Ubuntu
+
+If you haven't set up xtool yet, run `xtool setup` and point it at the Xcode download from Apple. Then, in the project folder:
+
+```
+xtool dev build
+rm -rf Payload Transit.ipa
+mkdir Payload && cp -r xtool/Transit.app Payload/
+zip -qr Transit.ipa Payload
+cp Transit.ipa /mnt/c/Users/YOUR_WINDOWS_NAME/Downloads/
+```
+
+Your Windows folder name can differ from your Ubuntu username. Run `ls /mnt/c/Users` to check.
+
+### Install it from Windows
+
+`xtool dev` is meant to build and install in one go. On our PC it kept stopping at "Connecting", because the USB link through WSL stalled on larger transfers. Installing from Windows with Sideloadly worked.
+
+1. Install iTunes from Apple's website, not the Microsoft Store, for the iPhone driver. Restart the PC.
+2. Install Sideloadly from [sideloadly.io](https://sideloadly.io). It's a third-party app that asks for your Apple ID, so consider using a spare one.
+3. Plug in the iPhone, unlock it and tap **Trust**.
+4. In Sideloadly, choose the iPhone, drag in `Transit.ipa`, enter your Apple ID and press **Start**.
+5. On the iPhone, trust your Apple ID in Settings > General > VPN & Device Management.
+6. If the phone asks for Developer Mode, turn it on in Settings > Privacy & Security. The option only appears once an app like this has been installed.
+
+With a free Apple ID the app stops opening after 7 days. Install it again to renew it.
+
+### If something goes wrong
+
+| Problem | What to try |
+|---|---|
+| Sideloadly says "no devices detected" | Restart the PC after installing iTunes. If the phone was passed to WSL, run `usbipd detach --busid <BUSID>` in PowerShell |
+| `usbipd` not found | It's a Windows tool. Run it in PowerShell as administrator, not in Ubuntu |
+| xtool shows a 503 "server busy" error | The outside server xtool uses for Apple sign-in is overloaded. Wait and try again |
+| `ideviceinfo` or xtool gives a mux or lockdown error | Restart `usbmuxd` in Ubuntu, then detach and attach the phone again with `usbipd` |
 
 ## Where things are
 
@@ -77,7 +123,35 @@ The Trip tab will get a "where to" section. The starting station comes from your
 - The server stores the positions and the timetable. It starts a trip at its scheduled time and ends it, so the box never has to know which trip it's on.
 - The line and direction belong to the trip and are stored separately from the position reports.
 
+## Database design
+
+Nine tables:
+
+| Table | One row is |
+|---|---|
+| Line | one service line, such as Cape Town to Simon's Town |
+| Station | one station, with its coordinates and a radius |
+| Line stop | one station's place in the order on one line |
+| Train | one train, and the line it runs on |
+| Box | one tracking box, fixed to one train |
+| Schedule | one timetabled run: train, direction, departure time and days |
+| Schedule stop | the time a run is due at one station |
+| Trip | one actual journey, opened and closed by the server |
+| Position report | one message from a box |
+
+Rules the server follows:
+
+- It opens a trip at the scheduled time and closes it when the train is inside the end station's radius.
+- It also closes a trip if the box goes quiet for about ten minutes, so the app never shows a ghost train.
+- Each position report keeps two times: when the GPS took the reading and when the server received it.
+- The same box can't have two reports with the same recorded time, so a resent message isn't stored twice.
+
+Still to decide: whether a train always stays on one line. If it can switch during the day, the line moves from Train to Schedule.
+
 ## Connecting a server later
+
+The app never connects to the database itself, because a password inside an app can be extracted. The box and the app both talk to the server, and only the server talks to the database.
+
 
 The screens only know about `TrainFeed`, a protocol in `Data/TrainFeed.swift`. `SampleFeed` is the simulated version.
 
@@ -86,6 +160,13 @@ The screens only know about `TrainFeed`, a protocol in `Data/TrainFeed.swift`. `
 
 `Trip` follows the database diagram: a trip belongs to a train and a route, has a direction, and is either running or still on the timetable. The server needs to work out which two stations a train is between from its GPS position, so the Station table needs coordinates.
 
+Route IDs and station names from the server must match `Data/RailNetwork.swift` exactly, such as `simons-town` and `Simon's Town`.
+
 ## Changing the map
 
 `Data/MapLayout.swift` holds the drawing instructions and `Data/RailNetwork.swift` holds the order of stations. If you add a station, add it to both.
+
+The order of stations follows the rail operations map, with two things to know:
+
+- The project's `routes.json` leaves out Pinelands to Langa, and joins Kentemade to Mutual where the map joins it to Ysterplaat. Fix both before loading it into the database.
+- The Bellville via Sarepta service is assumed to leave the city via Pinelands. This hasn't been confirmed.

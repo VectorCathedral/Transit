@@ -1,3 +1,5 @@
 .build/
 xtool/
 .DS_Store
+Payload/
+*.ipa
