@@ -70,7 +70,7 @@ private struct StopCard: View {
     var body: some View {
         HStack(spacing: 10) {
             Button {
-                model.isChoosingStop = true
+                model.choosing = .home
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "mappin.and.ellipse")

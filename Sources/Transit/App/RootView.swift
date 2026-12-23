@@ -20,8 +20,8 @@ struct RootView: View {
         }
         .tint(Theme.ink)
         .task { await model.run() }
-        .sheet(isPresented: $model.isChoosingStop) {
-            StopPicker()
+        .sheet(item: $model.choosing) { choice in
+            StopPicker(choice: choice)
         }
         .sheet(item: $model.openStation) { selection in
             StationSheet(station: selection.name)

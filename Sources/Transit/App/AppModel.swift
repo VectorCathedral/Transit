@@ -11,6 +11,21 @@ struct StationSelection: Identifiable, Equatable, Sendable {
     var id: String { name }
 }
 
+/// What the rider is picking a station for.
+enum StationChoice: String, Identifiable, Sendable {
+    case home, tripStart, tripEnd
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: "Choose your stop"
+        case .tripStart: "Where are you starting?"
+        case .tripEnd: "Where are you going?"
+        }
+    }
+}
+
 /// Everything the screens share: the latest trips and the rider's choices.
 @MainActor
 @Observable
@@ -29,7 +44,7 @@ final class AppModel {
     var directionFilter: Direction?
 
     // Which sheet is open, if any.
-    var isChoosingStop = false
+    var choosing: StationChoice?
     var isShowingSampleInfo = false
     var openStation: StationSelection?
 
@@ -38,8 +53,19 @@ final class AppModel {
         didSet {
             UserDefaults.standard.set(homeStation, forKey: "homeStation")
             followedTripID = nil
+            // The trip starts at the rider's stop unless they picked another station.
+            if chosenStart == nil { journey = nil }
         }
     }
+
+    // MARK: Trip planner
+
+    /// Where the trip starts, if it isn't the rider's own stop.
+    private var chosenStart: String?
+    /// Where the rider is going. Nil when no trip is being planned.
+    private(set) var tripEnd: String?
+    /// The train the rider picked for the trip.
+    private(set) var journey: Journey?
 
     /// The train the rider picked. Nil follows the next one to their stop.
     private(set) var followedTripID: String?
@@ -72,6 +98,7 @@ final class AppModel {
     func refresh() async {
         do {
             trips = try await feed.trips()
+            journey = journey?.updated(from: trips)
             status = .ready
         } catch {
             // Keep the last known trips on screen and say that they may be old.
@@ -79,7 +106,13 @@ final class AppModel {
         }
     }
 
+    /// Follows a train the rider tapped, in place of any trip they were planning.
     func follow(_ trip: Trip) {
+        clearTrip()
+        track(trip)
+    }
+
+    private func track(_ trip: Trip) {
         followedTripID = trip.id
         if let lineFilter, lineFilter != trip.line { self.lineFilter = nil }
     }
@@ -104,6 +137,64 @@ final class AppModel {
 
     func followNextTrain() {
         followedTripID = nil
+        journey = nil
+    }
+
+    // MARK: Planning a trip
+
+    var tripStart: String { chosenStart ?? homeStation }
+
+    /// Direct trains for the trip being planned, soonest arrival first.
+    var directJourneys: [Journey] {
+        guard let tripEnd else { return [] }
+        return trips.directJourneys(from: tripStart, to: tripEnd)
+    }
+
+    /// The station picked so far, so the list can tick it.
+    func station(for choice: StationChoice) -> String? {
+        switch choice {
+        case .home: homeStation
+        case .tripStart: tripStart
+        case .tripEnd: tripEnd
+        }
+    }
+
+    func choose(_ station: String, for choice: StationChoice) {
+        switch choice {
+        case .home:
+            homeStation = station
+        case .tripStart:
+            chosenStart = station
+            journey = nil
+        case .tripEnd:
+            tripEnd = station
+            journey = nil
+        }
+    }
+
+    /// Picks a train for the trip and follows it on the map too.
+    func start(_ journey: Journey) {
+        self.journey = journey
+        track(journey.trip)
+    }
+
+    /// Goes back to the list of trains.
+    func leaveJourney() {
+        journey = nil
+        followedTripID = nil
+    }
+
+    func reverseTrip() {
+        guard let end = tripEnd else { return }
+        tripEnd = tripStart
+        chosenStart = end
+        journey = nil
+    }
+
+    func clearTrip() {
+        chosenStart = nil
+        tripEnd = nil
+        journey = nil
     }
 
     var isFollowingChosenTrain: Bool {

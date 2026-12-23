@@ -29,36 +29,40 @@ struct StopRow: View {
     var isFirst = false
     var isLast = false
     var isHome = false
+    /// A line under the name, such as "Get off here". It also makes the stop stand out.
+    var note: String?
     var hasDeparted = false
     let action: () -> Void
 
     private var railColor: Color { hasDeparted ? color.opacity(0.38) : color }
+    private var caption: String? { note ?? (isHome ? "Your stop" : nil) }
+    private var standsOut: Bool { caption != nil }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 0) {
                 RailColumn(above: isFirst ? nil : railColor, below: isLast ? nil : railColor) {
-                    if isHome {
+                    if standsOut {
                         ring(size: 22, width: 4, stroke: Theme.ink)
                     } else {
                         ring(size: 16, width: 3, stroke: railColor)
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(station).fontWeight(isHome ? .bold : .medium)
-                    if isHome {
-                        Text("Your stop").font(.caption).foregroundStyle(Theme.secondary)
+                    Text(station).fontWeight(standsOut ? .bold : .medium)
+                    if let caption {
+                        Text(caption).font(.caption).foregroundStyle(Theme.secondary)
                     }
                 }
                 Spacer(minLength: 8)
                 Text(detail)
-                    .font(.subheadline.weight(isHome ? .bold : .medium))
+                    .font(.subheadline.weight(standsOut ? .bold : .medium))
                     .monospacedDigit()
             }
             .foregroundStyle(hasDeparted ? Theme.tertiary : Theme.ink)
             .padding(.trailing, 16)
-            .frame(minHeight: isHome ? 58 : 48)
-            .background(isHome ? color.opacity(0.11) : .clear)
+            .frame(minHeight: standsOut ? 58 : 48)
+            .background(standsOut ? color.opacity(0.11) : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

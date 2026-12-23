@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// A searchable list of every station, for choosing the rider's own stop.
+/// A searchable list of every station, for choosing the rider's stop or either end of a trip.
 struct StopPicker: View {
+    let choice: StationChoice
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -16,7 +18,7 @@ struct StopPicker: View {
         NavigationStack {
             List(results, id: \.self) { station in
                 Button {
-                    model.homeStation = station
+                    model.choose(station, for: choice)
                     dismiss()
                 } label: {
                     HStack(spacing: 10) {
@@ -25,12 +27,12 @@ struct StopPicker: View {
                         ForEach(RailNetwork.lines(serving: station)) { line in
                             Circle().fill(line.color).frame(width: 9, height: 9)
                         }
-                        if station == model.homeStation {
+                        if station == model.station(for: choice) {
                             Image(systemName: "checkmark").fontWeight(.semibold)
                         }
                     }
                 }
-                .accessibilityAddTraits(station == model.homeStation ? .isSelected : [])
+                .accessibilityAddTraits(station == model.station(for: choice) ? .isSelected : [])
             }
             .listStyle(.plain)
             .overlay {
@@ -40,7 +42,7 @@ struct StopPicker: View {
                 text: $query, placement: .navigationBarDrawer(displayMode: .always),
                 prompt: "Search \(RailNetwork.stations.count) stations"
             )
-            .navigationTitle("Choose your stop")
+            .navigationTitle(choice.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

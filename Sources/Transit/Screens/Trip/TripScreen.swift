@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One train, stop by stop.
+/// The trip planner, with one train stop by stop underneath until a destination is chosen.
 struct TripScreen: View {
     @Environment(AppModel.self) private var model
     @State private var showsEarlierStops = false
@@ -8,20 +8,20 @@ struct TripScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Button {
-                    model.tab = .map
-                } label: {
-                    Label("Map", systemImage: "chevron.left")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                        .frame(height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                Text("Trip")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, 8)
 
                 if model.status == .offline { OfflineBanner() }
 
-                if let trip = model.focusTrip {
+                TripEndsCard()
+
+                if let journey = model.journey {
+                    JourneyDetail(journey: journey)
+                } else if model.tripEnd != nil {
+                    DirectTrains()
+                } else if let trip = model.focusTrip {
                     header(for: trip)
                     stops(of: trip)
                 } else {
