@@ -17,9 +17,13 @@ Transit is a train tracking app for iPhone, built with SwiftUI for Cape Town's c
 |---|---|
 | iPhone app with simulated trains | Built, and running on an iPhone |
 | Nearest station from the phone's location | In progress |
-| Trip planner | Planned |
+| Trip planner | Working in the web preview, not in the iPhone app yet |
 | Server and database | Being designed |
 | Tracking box on the train | Planned |
+
+## Try the web preview
+
+`Preview/index.html` is a tappable web version of the app, used to try out ideas before building them in Swift. Download it and open it in a browser. It can be ahead of the iPhone app: it already has the nearest station, using pretend locations, and a trip planner with up to five stops.
 
 ## Run it on your iPhone
 

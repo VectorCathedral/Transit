@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transit app preview</title>
+<meta name="claude:search" content="Tappable preview of Transit, a phone app that shows Cape Town commuter trains live on a colourful rail diagram. Pinch or drag the map, tap a train or station, browse the lines, follow a trip stop by stop, pick a pretend location to get the nearest station, and plan a trip with one or more stops along the way. Uses simulated trains. Also known as a train tracker, metro map or live departures app mock-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F8F9FB,#0B0F17);--card:light-dark(#fff,#161C28);--ink:light-dark(#101828,#F4F6FA);--soft:light-dark(#475467,#B6BFCD);--faint:light-dark(#667085,#8E99AB);--rule:light-dark(#EAECF0,#273041);--fill:light-dark(#F2F4F7,#212938);--hero:light-dark(#101828,#1E2838);--on-ink:light-dark(#fff,#101828);--desk:light-dark(#DDE2EA,#05070B);
+--southern:#ed1c24;--capeFlats:light-dark(#8b5a47,#B9836C);--central:#00aeef;--northern:#00a651;--outer:#a6ce39;--shadow:light-dark(rgba(16,24,40,.10),rgba(0,0,0,.45))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;text-align:start;cursor:pointer}
+:focus-visible{outline:3px solid var(--central);outline-offset:2px}
+h1,h2,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#phone{position:relative;height:100%;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;isolation:isolate;--top:max(12px,env(safe-area-inset-top,0px));--side:16px}
+@media(min-width:560px){body{background:var(--desk);display:grid;place-items:center}#phone{width:402px;height:min(860px,calc(100% - 40px));border-radius:46px;box-shadow:0 0 0 9px #10141c,0 30px 70px var(--shadow);--top:26px}}
+#views{flex:1;position:relative;min-height:0}
+.view{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .18s}
+.view.on{visibility:visible;opacity:1}
+.page{overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--top) + 14px) var(--side) 28px;display:flex;flex-direction:column;gap:18px}
+.page>*{flex:none}
+nav{display:flex;border-top:1px solid var(--rule);background:var(--card);padding:6px 0 max(10px,env(safe-area-inset-bottom,0px));z-index:3}
+nav button{flex:1;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--faint)}
+nav button[aria-current]{color:var(--ink);font-weight:600}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}.pill{width:18px;height:6px;border-radius:3px;flex:none}
+.row{display:flex;align-items:center;gap:8px}.end{margin-inline-start:auto}
+.sub{font-size:13px;color:var(--soft)}.faint{color:var(--faint)}
+.big{display:flex;align-items:baseline;gap:4px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big b{font-size:42px;line-height:1;letter-spacing:-1px}.big span{font-size:16px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+.late{color:light-dark(#B42318,#FF9A90)}.ok{color:light-dark(#067647,#5BD39B)}
+
+/* map */
+#map{position:absolute;inset:0;z-index:0;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none}
+#map canvas{position:absolute;inset:0;width:100%;height:100%}
+#trains button{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;transition:opacity .2s}
+#trains i{grid-area:1/1;border-radius:50%;width:20px;height:20px;border:2.5px solid #fff;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 3px light-dark(rgba(16,24,40,.12),rgba(0,0,0,.4))}
+#trains i svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+#trains .outer i svg{stroke:#101828}
+#trains .on i{width:28px;height:28px}#trains .on i svg{width:15px;height:15px}
+#trains .on::before{content:"";grid-area:1/1;width:44px;height:44px;border-radius:50%;background:var(--c);opacity:.25;animation:ping 2s ease-out infinite}
+@keyframes ping{from{transform:scale(.55);opacity:.5}to{transform:scale(1.25);opacity:0}}
+#trains .quiet i{background:var(--card);border-color:var(--c)}#trains .quiet i svg{stroke:var(--c)}
+#trains em{position:absolute;right:42px;top:10px;height:24px;padding:0 11px;border-radius:12px;background:var(--ink);color:var(--on-ink);font:700 12px/24px inherit;font-size:12px;font-weight:700;line-height:24px;font-style:normal;white-space:nowrap}
+#trains .flip em{right:auto;left:42px}
+#over{z-index:1;position:absolute;inset:0 0 auto;padding-top:var(--top);display:grid;gap:8px;pointer-events:none}
+#over>*{pointer-events:auto}
+#stop{margin:0 var(--side);height:52px;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;background:var(--card);border-radius:16px;box-shadow:0 6px 20px var(--shadow)}
+#stop .pick{flex:1;height:100%;display:flex;align-items:center;gap:12px}
+#stop small{display:block;font-size:12px;color:var(--faint);line-height:1.25}#stop strong{font-size:16px;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12px;font-weight:600;color:var(--soft);background:var(--fill);height:32px;padding:0 10px;border-radius:9px;white-space:nowrap;position:relative}
+.tag::after{content:"";position:absolute;inset:-8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 var(--side) 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:44px;display:flex;align-items:center;gap:7px;padding:0 14px;border-radius:22px;border:1px solid var(--rule);background:var(--card);font-size:13px;font-weight:600}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+#zoom{z-index:1;position:absolute;right:16px;width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:0 4px 16px var(--shadow);display:grid;place-items:center}
+#panel{z-index:2;position:absolute;inset:auto 0 0;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -8px 30px var(--shadow);touch-action:pan-x}
+#grab{display:block;width:100%;height:26px;position:relative}#grab::before{content:"";position:absolute;left:50%;top:9px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:light-dark(#D0D5DD,#3A4557)}
+#focus{display:block;width:100%;padding:0 var(--side) 12px}
+#focus .top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}
+#focus h2{font-size:19px;letter-spacing:-.2px}
+.strip{display:flex;margin-top:14px;position:relative;isolation:isolate}
+.strip li{flex:1;text-align:center;font-size:11px;font-weight:500;color:var(--faint);position:relative;padding-top:25px;line-height:1.2;overflow-wrap:anywhere}
+.strip li::before{content:"";position:absolute;top:8.5px;left:-50%;width:100%;height:5px;background:var(--c);z-index:-1}
+.strip li:first-child::before{display:none}
+.strip li::after{content:"";position:absolute;top:5.5px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#fff;border:2.5px solid var(--c)}
+.strip .home{color:var(--ink);font-weight:700}.strip .home::after{width:16px;height:16px;margin-left:-8px;top:3px;border:3.5px solid var(--ink);background:var(--card)}
+.strip .cab{position:absolute;z-index:1;top:0;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--c);border:2.5px solid var(--card);display:grid;place-items:center;transition:left 1s linear}
+.strip .cab svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+#more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1)}
+#more>div{overflow:hidden}#panel.open #more{grid-template-rows:1fr}#panel:not(.open) #more>div{visibility:hidden}
+#more .in{border-top:1px solid var(--rule);padding:14px var(--side) 6px;display:grid;gap:10px}
+#more ul{max-height:min(236px,30vh);overflow-y:auto;overscroll-behavior:contain;margin:0 calc(var(--side)*-1);padding:0 var(--side)}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px}
+.seg button{flex:1;height:38px;border-radius:9px;text-align:center;font-size:13px;font-weight:600;color:var(--soft)}
+.seg [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.arr{width:100%;display:flex;align-items:center;gap:12px;min-height:58px;border-bottom:1px solid var(--rule)}
+li:last-child>.arr{border:0}
+.arr .bar,.line .bar{width:6px;height:34px;border-radius:3px;flex:none}
+.arr strong{display:block;font-size:15px;font-weight:600}
+.arr .t{font-size:15px;font-weight:700;margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums}#sheet:focus{outline:none}.none{color:var(--faint);font-weight:400!important}.arr.plan .t{font-weight:500;color:var(--faint)}
+@media(max-height:680px){.strip{display:none}#focus{padding-bottom:14px}}
+
+/* lines */
+.page h1{font-size:32px;letter-spacing:-.6px;line-height:1.1;text-wrap:balance}
+.hero{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px;border-radius:18px;background:var(--hero);color:#fff}
+.hero strong{font-size:17px;display:block;margin-bottom:5px}.hero .sub{color:#D0D5DD}.hero b{font-size:36px}
+.line{width:100%;display:flex;align-items:center;gap:14px;min-height:78px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--rule)}
+.line:last-child{border:0}.line .bar{width:8px;height:40px;border-radius:4px}.line strong{display:block;font-weight:600}.line .sub{color:var(--faint)}
+.line .end{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--faint);white-space:nowrap}.line .end svg{width:18px;height:18px}
+.back{align-self:flex-start;display:flex;align-items:center;gap:4px;height:44px;margin:-14px 0 -12px -4px;font-size:15px;font-weight:600}
+.wide{width:100%;min-height:50px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-weight:600;font-size:16px;text-align:center}
+.quietbtn{height:44px;padding:0 14px;border-radius:12px;background:var(--fill);font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}.quietbtn svg{width:18px;height:18px}
+
+/* stop list */
+.stops{padding:6px 0}
+.stops li{position:relative}
+.stops button{width:100%;min-height:48px;display:flex;align-items:center;padding-right:16px;text-align:start}
+.stops .r{align-self:stretch;width:52px;flex:none;position:relative;display:grid;place-items:center}
+.stops .r::before{content:"";position:absolute;left:23px;width:6px;top:0;bottom:0;background:var(--c)}
+.stops li.a .r::before{top:50%}.stops li.z .r::before{bottom:50%}
+.stops .r::after{content:"";position:relative;width:16px;height:16px;border:3px solid var(--c);border-radius:50%;background:#fff}
+.stops .gone{color:var(--faint)}.stops .gone .r::before,.stops .gone .r::after{--c:var(--pale)}
+.stops .n{font-weight:500}.stops .n small{display:block;font-size:12px;font-weight:400;color:var(--soft)}
+.stops .t{margin-inline-start:auto;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stops .home{background:color-mix(in srgb,var(--c) 11%,transparent)}.stops .home button{min-height:58px}.stops .home .n,.stops .home .t{font-weight:700}
+.stops .home .r::after{width:22px;height:22px;border:4px solid var(--ink);background:var(--card)}
+.stops .cab button{min-height:36px;font-size:13px;font-weight:600;color:var(--soft)}
+.stops .cab .r::after{display:none}.stops .cab .r span{position:relative;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}.stops .cab .r svg{width:16px;height:16px;stroke-width:2}
+.stops .earlier button{color:var(--soft);font-size:14px;font-weight:600}
+.stops .earlier .r::before{background:none;border-left:6px dotted var(--pale)}.stops .earlier .r::after{display:none}
+.empty{text-align:center;display:grid;gap:8px;justify-items:center;padding:56px 20px}.empty svg{width:44px;height:44px;color:var(--faint);stroke-width:1.4}
+
+/* sheets */
+#shade{position:absolute;inset:0;z-index:8;background:rgba(8,12,20,.45);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#sheet{position:absolute;z-index:9;inset:auto 0 0;max-height:88%;background:var(--card);border-radius:26px 26px 0 0;display:flex;flex-direction:column;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility .32s}
+.modal #shade{opacity:1;visibility:visible}.modal #sheet{transform:none;visibility:visible}
+#sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px var(--side) 12px}
+#sheet header h2{font-size:21px;letter-spacing:-.3px;line-height:1.2}
+.x{width:44px;height:44px;margin:-6px -8px -6px 0;display:grid;place-items:center;color:var(--faint)}
+#sheet .scroll{overflow-y:auto;overscroll-behavior:contain;padding:0 var(--side) max(20px,env(safe-area-inset-bottom,0px));display:grid;gap:14px;align-content:start}
+#q{width:100%;height:46px;border:1px solid var(--rule);border-radius:13px;background:var(--fill);padding:0 14px;font-size:16px}
+#sheet.tall{height:88%}
+.st{width:100%;min-height:50px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule);font-weight:500}.st .dots{display:flex;gap:4px;margin-inline-start:auto}.st svg{width:20px;height:20px}
+
+/* planner and location */
+.plan{display:flex;align-items:center;padding-right:8px}.ft{flex:1}.ft button{width:100%;min-height:62px;display:flex;align-items:center;gap:14px;padding:0 16px}
+.ft button+button{border-top:1px solid var(--rule)}.ft small{display:block;font-size:13px;color:var(--faint)}.ft strong{display:block}
+.o{width:14px;height:14px;border-radius:50%;border:3.5px solid var(--ink);flex:none}.o.e{border-radius:3px;background:var(--ink)}
+.ft .way{display:flex;align-items:center;border-top:1px solid var(--rule)}.ft .way .x{width:44px;flex:none;padding:0;margin:0;display:grid;place-items:center;border:0}.ft .way .x svg{width:18px;height:18px}
+.ft .add{border-top:1px solid var(--rule);min-height:54px;gap:9px;padding-left:12px}.ft .add svg{padding:3px;border-radius:50%;background:var(--ink);color:var(--on-ink);stroke-width:2.6}
+.sw{margin:0;color:var(--ink)}.h{font-size:18px;letter-spacing:-.2px}.opts{margin-top:10px;padding:0 16px}.opts .arr{min-height:66px}.bars{display:flex;gap:3px;flex:none}
+.arr .t small{display:block;font-size:12px;font-weight:400;color:var(--faint);text-align:end}.leg{margin-bottom:8px}.leg .end{font-weight:600}
+.spots{padding:0 14px}.spots .st:last-child{border:0}
+#toast{position:absolute;z-index:7;left:16px;right:16px;bottom:84px;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:600;opacity:0;visibility:hidden;transform:translateY(10px);transition:.25s}#toast.on{opacity:1;visibility:visible;transform:none}
+</style>
+<div id="phone">
+  <div id="views">
+    <section id="v-map" class="view on" aria-label="Live map">
+      <div id="map"><canvas id="net" aria-hidden="true"></canvas><div id="trains"></div></div>
+      <div id="over">
+        <div id="stop"></div>
+        <div class="chips" id="chips" role="group" aria-label="Show one line"></div>
+      </div>
+      <button id="zoom" type="button"></button>
+      <section id="panel" aria-label="Next train">
+        <button id="grab" type="button" aria-expanded="false" aria-label="Show more trains"></button>
+        <div id="focuswrap"></div>
+        <div id="more"><div><div class="in" id="moreIn"></div></div></div>
+      </section>
+    </section>
+    <section id="v-lines" class="view page" aria-label="Lines"></section>
+    <section id="v-trip" class="view page" aria-label="Trip"></section>
+  </div>
+  <div id="toast" role="status"></div>
+  <nav id="tabs" aria-label="Main"></nav>
+  <div id="shade"></div>
+  <section id="sheet" role="dialog" aria-modal="true" tabindex="-1"></section>
+</div>
+<script>
+const NET={"lines":[{"id":"southern","name":"Southern Line","short":"Southern","summary":"Cape Town to Simon's Town"},{"id":"capeFlats","name":"Cape Flats Line","short":"Cape Flats","summary":"Cape Town to Retreat"},{"id":"central","name":"Central Line","short":"Central","summary":"Chris Hani, Kapteinsklip and Bellville"},{"id":"northern","name":"Northern Line","short":"Northern","summary":"Strand, Stellenbosch and Wellington"},{"id":"outer","name":"Malmesbury and Worcester","short":"Worcester","summary":"Outer northern branches"}],"major":["Athlone","Bellville","Cape Town","Century City","Chris Hani","Eerste River","Fish Hoek","Kapteinsklip","Malmesbury","Philippi","Retreat","Simon's Town","Stellenbosch","Strand","Wellington","Worcester"],"routes":[{"id":"simons-town","line":"southern","stations":["Cape Town","Woodstock","Salt River","Observatory","Mowbray","Rosebank","Rondebosch","Newlands","Claremont","Harfield Road","Kenilworth","Wynberg","Wittebome","Plumstead","Steurhof","Diep River","Heathfield","Retreat","Steenberg","Lakeside","False Bay","Muizenberg","St. James","Kalk Bay","Fish Hoek","Sunny Cove","Glencairn","Simon's Town"]},{"id":"retreat","line":"capeFlats","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Ndabeni","Pinelands","Hazendal","Athlone","Crawford","Lansdowne","Wetton","Ottery","Southfield","Heathfield","Retreat"]},{"id":"chris-hani","line":"central","stations":["Cape Town","Esplanade","Ysterplaat","Mutual","Langa","Bonteheuwel","Netreg","Heideveld","Nyanga","Philippi","Stock Road","Mandalay","Nolungile","Nonkqubela","Khayelitsha","Kuyasa","Chris Hani"]},{"id":"kapteinsklip","line":"central","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Ndabeni","Pinelands","Langa","Bonteheuwel","Netreg","Heideveld","Nyanga","Philippi","Lentegeur","Mitchell's Plain","Kapteinsklip"]},{"id":"bellville-sarepta","line":"central","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Ndabeni","Pinelands","Langa","Bonteheuwel","Lavistown","Belhar","Unibell","Pentech","Sarepta","Bellville"]},{"id":"bellville-monte-vista","line":"northern","stations":["Cape Town","Esplanade","Ysterplaat","Kentemade","Century City","Akasiapark","Monte Vista","De Grendel","Avondale","Oosterzee","Bellville"]},{"id":"kraaifontein","line":"northern","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Woltemade","Mutual","Thornton","Goodwood","Vasco","Elsies River","Parow","Tygerberg","Bellville","Stikland","Brackenfell","Eikenfontein","Kraaifontein"]},{"id":"wellington","line":"northern","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Woltemade","Mutual","Thornton","Goodwood","Vasco","Elsies River","Parow","Tygerberg","Bellville","Stikland","Brackenfell","Eikenfontein","Kraaifontein","Muldersvlei","Klapmuts","Paarl","Huguenot","Dal Josafat","M'bekweni","Wellington"]},{"id":"strand","line":"northern","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Woltemade","Mutual","Thornton","Goodwood","Vasco","Elsies River","Parow","Tygerberg","Bellville","Kuils River","Blackheath","Melton Rose","Eerste River","Faure","Firgrove","Somerset West","Van Der Stel","Strand"]},{"id":"muldersvlei","line":"northern","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Woltemade","Mutual","Thornton","Goodwood","Vasco","Elsies River","Parow","Tygerberg","Bellville","Kuils River","Blackheath","Melton Rose","Eerste River","Lynedoch","Vlottenburg","Stellenbosch","Du Toit","Koelenhof","Muldersvlei"]},{"id":"malmesbury","line":"outer","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Woltemade","Mutual","Thornton","Goodwood","Vasco","Elsies River","Parow","Tygerberg","Bellville","Stikland","Brackenfell","Eikenfontein","Kraaifontein","Fisantekraal","Mellish","Mikpunt","Klipheuwel","Wintervogel","Kalbaskraal","Abbotsdale","Malmesbury"]},{"id":"worcester","line":"outer","stations":["Cape Town","Woodstock","Salt River","Koeberg Road","Maitland","Woltemade","Mutual","Thornton","Goodwood","Vasco","Elsies River","Parow","Tygerberg","Bellville","Stikland","Brackenfell","Eikenfontein","Kraaifontein","Muldersvlei","Klapmuts","Paarl","Huguenot","Dal Josafat","M'bekweni","Wellington","Malan","Soetendal","Hermon","Voëlvlei","Gouda","Tulbaghweg","Artois","Wolseley","Romans River","Bree River","Botha","Goudini Road","Chavonnes","Worcester"]}],"sides":{"Abbotsdale":"leading","Akasiapark":"tiltedUp","Artois":"trailing","Athlone":"leading","Avondale":"tiltedUp","Belhar":"trailing","Bellville":"belowLeading","Blackheath":"trailing","Bonteheuwel":"leading","Botha":"trailing","Brackenfell":"tiltedUp","Bree River":"trailing","Cape Town":"above","Century City":"tiltedUp","Chavonnes":"trailing","Chris Hani":"below","Claremont":"leading","Crawford":"leading","Dal Josafat":"trailing","De Grendel":"tiltedUp","Diep River":"leading","Du Toit":"trailing","Eerste River":"trailing","Eikenfontein":"trailing","Elsies River":"tiltedUp","Esplanade":"tiltedUp","False Bay":"leading","Faure":"trailing","Firgrove":"trailing","Fisantekraal":"leading","Fish Hoek":"leading","Glencairn":"leading","Goodwood":"tiltedUp","Gouda":"trailing","Goudini Road":"trailing","Harfield Road":"leading","Hazendal":"leading","Heathfield":"leading","Heideveld":"trailing","Hermon":"trailing","Huguenot":"trailing","Kalbaskraal":"leading","Kalk Bay":"leading","Kapteinsklip":"below","Kenilworth":"leading","Kentemade":"tiltedUp","Khayelitsha":"trailing","Klapmuts":"trailing","Klipheuwel":"leading","Koeberg Road":"tiltedDownTrailing","Koelenhof":"trailing","Kraaifontein":"trailing","Kuils River":"trailing","Kuyasa":"trailing","Lakeside":"leading","Langa":"trailing","Lansdowne":"leading","Lavistown":"trailing","Lentegeur":"leading","Lynedoch":"trailing","M'bekweni":"trailing","Maitland":"tiltedDownTrailing","Malan":"trailing","Malmesbury":"leading","Mandalay":"trailing","Mellish":"leading","Melton Rose":"leading","Mikpunt":"leading","Mitchell's Plain":"leading","Monte Vista":"tiltedUp","Mowbray":"leading","Muizenberg":"leading","Muldersvlei":"trailing","Mutual":"tiltedUp","Ndabeni":"trailing","Netreg":"trailing","Newlands":"leading","Nolungile":"trailing","Nonkqubela":"trailing","Nyanga":"trailing","Observatory":"leading","Oosterzee":"tiltedUp","Ottery":"trailing","Paarl":"trailing","Parow":"tiltedUp","Pentech":"leading","Philippi":"trailing","Pinelands":"trailing","Plumstead":"leading","Retreat":"leading","Romans River":"trailing","Rondebosch":"leading","Rosebank":"leading","Salt River":"tiltedDownLeading","Sarepta":"trailing","Simon's Town":"trailing","Soetendal":"trailing","Somerset West":"trailing","Southfield":"trailing","St. James":"leading","Steenberg":"leading","Stellenbosch":"trailing","Steurhof":"leading","Stikland":"tiltedUp","Stock Road":"trailing","Strand":"below","Sunny Cove":"leading","Thornton":"tiltedUp","Tulbaghweg":"trailing","Tygerberg":"tiltedUp","Unibell":"trailing","Van Der Stel":"trailing","Vasco":"tiltedUp","Vlottenburg":"trailing","Voëlvlei":"trailing","Wellington":"leading","Wetton":"leading","Wintervogel":"leading","Wittebome":"leading","Wolseley":"trailing","Woltemade":"tiltedUp","Woodstock":"tiltedDownLeading","Worcester":"leading","Wynberg":"leading","Ysterplaat":"tiltedUp"},"termini":["Chris Hani","Kapteinsklip","Malmesbury","Retreat","Simon's Town","Strand","Wellington","Worcester"],"tracks":[{"corners":[[310,212],[310,182],[250,122]],"line":"outer","stops":[["Kraaifontein",310,212,0],["Fisantekraal",310,197.64,14.357],["Mellish",310,183.29,28.713],["Mikpunt",300.76,172.76,43.07],["Klipheuwel",290.61,162.61,57.426],["Wintervogel",280.45,152.45,71.783],["Kalbaskraal",270.3,142.3,86.14],["Abbotsdale",260.15,132.15,100.496],["Malmesbury",250,122,114.853]]},{"corners":[[350,116],[350,96],[290,36]],"line":"outer","stops":[["Wellington",350,116,0],["Malan",350,108.51,7.489],["Soetendal",350,101.02,14.979],["Hermon",348.25,94.25,22.468],["Voëlvlei",342.96,88.96,29.958],["Gouda",337.66,83.66,37.447],["Tulbaghweg",332.37,78.37,44.937],["Artois",327.07,73.07,52.426],["Wolseley",321.78,67.78,59.916],["Romans River",316.48,62.48,67.405],["Bree River",311.18,57.18,74.895],["Botha",305.89,51.89,82.384],["Goudini Road",300.59,46.59,89.874],["Chavonnes",295.3,41.3,97.363],["Worcester",290,36,104.853]]},{"corners":[[40,226],[56,226],[70,226],[84,226],[98,226],[116,226],[134,226],[262,226],[296,226],[301,221],[310,212],[350,172],[350,166],[350,116]],"line":"northern","stops":[["Cape Town",40,226,0],["Woodstock",56,226,16],["Salt River",70,226,30],["Koeberg Road",84,226,44],["Maitland",98,226,58],["Woltemade",116,226,76],["Mutual",134,226,94],["Thornton",152.29,226,112.286],["Goodwood",170.57,226,130.571],["Vasco",188.86,226,148.857],["Elsies River",207.14,226,167.143],["Parow",225.43,226,185.429],["Tygerberg",243.71,226,203.714],["Bellville",262,226,222],["Stikland",275.69,226,235.69],["Brackenfell",289.38,226,249.381],["Eikenfontein",301,221,263.071],["Kraaifontein",310,212,275.799],["Muldersvlei",350,166,338.368],["Klapmuts",350,157.67,346.701],["Paarl",350,149.33,355.034],["Huguenot",350,141,363.368],["Dal Josafat",350,132.67,371.701],["M'bekweni",350,124.33,380.034],["Wellington",350,116,388.368]]},{"corners":[[40,214],[54,214],[66,214],[82,198],[102,178],[112,178],[208,178],[214,178],[262,226]],"line":"northern","stops":[["Cape Town",40,214,0],["Esplanade",54,214,14],["Ysterplaat",82,198,48.627],["Kentemade",112,178,86.912],["Century City",128,178,102.912],["Akasiapark",144,178,118.912],["Monte Vista",160,178,134.912],["De Grendel",176,178,150.912],["Avondale",192,178,166.912],["Oosterzee",208,178,182.912],["Bellville",262,226,256.794]]},{"corners":[[262,226],[304,268],[318,282],[350,314],[350,318],[350,372]],"line":"northern","stops":[["Bellville",262,226,0],["Kuils River",276,240,19.799],["Blackheath",290,254,39.598],["Melton Rose",304,268,59.397],["Eerste River",318,282,79.196],["Faure",335.41,299.41,103.823],["Firgrove",350,318,128.451],["Somerset West",350,336,146.451],["Van Der Stel",350,354,164.451],["Strand",350,372,182.451]]},{"corners":[[318,282],[350,250],[350,166]],"line":"northern","stops":[["Eerste River",318,282,0],["Lynedoch",333.23,266.77,21.542],["Vlottenburg",348.47,251.53,43.085],["Stellenbosch",350,230.63,64.627],["Du Toit",350,209.08,86.17],["Koelenhof",350,187.54,107.712],["Muldersvlei",350,166,129.255]]},{"corners":[[40,220],[54,220],[68,220],[86,202],[92,196],[104,196],[134,226],[180,272],[180,302],[190,312]],"line":"central","stops":[["Cape Town",40,220,0],["Esplanade",54,220,14],["Ysterplaat",86,202,53.456],["Mutual",134,226,116.368],["Langa",190,312,225.563]]},{"corners":[[40,232],[56,232],[70,232],[84,232],[98,232],[110,232],[118,240],[130,252],[190,312],[202,324],[250,372],[330,452]],"line":"central","stops":[["Cape Town",40,232,0],["Woodstock",56,232,16],["Salt River",70,232,30],["Koeberg Road",84,232,44],["Maitland",98,232,58],["Ndabeni",118,240,81.314],["Pinelands",130,252,98.284],["Langa",190,312,183.137],["Bonteheuwel",202,324,200.108],["Netreg",214,336,217.078],["Heideveld",226,348,234.049],["Nyanga",238,360,251.019],["Philippi",250,372,267.99],["Stock Road",261.43,383.43,284.152],["Mandalay",272.86,394.86,300.315],["Nolungile",284.29,406.29,316.477],["Nonkqubela",295.71,417.71,332.64],["Khayelitsha",307.14,429.14,348.802],["Kuyasa",318.57,440.57,364.965],["Chris Hani",330,452,381.127]]},{"corners":[[250,372],[212,410],[212,454]],"line":"central","stops":[["Philippi",250,372,0],["Lentegeur",226.96,395.04,32.58],["Mitchell's Plain",212,421.42,65.16],["Kapteinsklip",212,454,97.74]]},{"corners":[[202,324],[257,269],[262,264],[262,232]],"line":"central","stops":[["Bonteheuwel",202,324,0],["Lavistown",215.75,310.25,19.445],["Belhar",229.5,296.5,38.891],["Unibell",243.25,282.75,58.336],["Pentech",257,269,77.782],["Sarepta",262,251.54,97.317],["Bellville",262,232,116.853]]},{"corners":[[40,238],[56,238],[70,238],[84,238],[98,238],[107,238],[115,246],[126,257],[168,299],[168,313],[168,330],[86,412],[86,419],[86,430]],"line":"capeFlats","stops":[["Cape Town",40,238,0],["Woodstock",56,238,16],["Salt River",70,238,30],["Koeberg Road",84,238,44],["Maitland",98,238,58],["Ndabeni",115,246,78.314],["Pinelands",126,257,93.87],["Hazendal",136.38,267.38,108.549],["Athlone",146.76,277.76,123.229],["Crawford",157.14,288.14,137.908],["Lansdowne",167.52,298.52,152.588],["Wetton",168,313,167.267],["Ottery",147.03,350.97,213.922],["Southfield",114.04,383.96,260.577],["Heathfield",86,419,307.233],["Retreat",86,430,318.233]]},{"corners":[[40,244],[56,244],[70,244],[80,244],[80,274],[80,419],[80,430],[144,494]],"line":"southern","stops":[["Cape Town",40,244,0],["Woodstock",56,244,16],["Salt River",70,244,30],["Observatory",80,274,70],["Mowbray",80,285.15,81.154],["Rosebank",80,296.31,92.308],["Rondebosch",80,307.46,103.462],["Newlands",80,318.62,114.615],["Claremont",80,329.77,125.769],["Harfield Road",80,340.92,136.923],["Kenilworth",80,352.08,148.077],["Wynberg",80,363.23,159.231],["Wittebome",80,374.38,170.385],["Plumstead",80,385.54,181.538],["Steurhof",80,396.69,192.692],["Diep River",80,407.85,203.846],["Heathfield",80,419,215],["Retreat",80,430,226],["Steenberg",86.4,436.4,235.051],["Lakeside",92.8,442.8,244.102],["False Bay",99.2,449.2,253.153],["Muizenberg",105.6,455.6,262.204],["St. James",112,462,271.255],["Kalk Bay",118.4,468.4,280.306],["Fish Hoek",124.8,474.8,289.357],["Sunny Cove",131.2,481.2,298.408],["Glencairn",137.6,487.6,307.459],["Simon's Town",144,494,316.51]]}],"trains":[{"at":"Wynberg","dir":"toCapeTown","late":0,"n":1,"quiet":false,"route":"simons-town","s":70},{"at":"Rosebank","dir":"fromCapeTown","late":3,"n":2,"quiet":false,"route":"simons-town","s":51},{"at":"St. James","dir":"fromCapeTown","late":0,"n":3,"quiet":false,"route":"simons-town","s":44},{"at":"Wetton","dir":"fromCapeTown","late":6,"n":4,"quiet":false,"route":"retreat","s":50},{"at":"Ottery","dir":"toCapeTown","late":0,"n":5,"quiet":false,"route":"retreat","s":30},{"at":"Heideveld","dir":"fromCapeTown","late":2,"n":6,"quiet":false,"route":"kapteinsklip","s":50},{"at":"Mandalay","dir":"toCapeTown","late":11,"n":7,"quiet":false,"route":"chris-hani","s":44},{"at":"Vasco","dir":"fromCapeTown","late":0,"n":8,"quiet":false,"route":"wellington","s":44},{"at":"Century City","dir":"toCapeTown","late":4,"n":9,"quiet":false,"route":"bellville-monte-vista","s":44},{"at":"Firgrove","dir":"fromCapeTown","late":0,"n":10,"quiet":false,"route":"strand","s":44},{"at":"Gouda","dir":"fromCapeTown","late":8,"n":11,"quiet":true,"route":"worcester","s":200}],"geo":{"Abbotsdale":[-33.49282,18.68177],"Akasiapark":[-33.894831,18.528667],"Athlone":[-33.96272,18.501726],"Avondale":[-33.897808,18.593148],"Belhar":[-33.939523,18.609197],"Bellville":[-33.90623,18.627398],"Blackheath":[-33.964319,18.701293],"Bonteheuwel":[-33.941934,18.550208],"Brackenfell":[-33.880887,18.688633],"Bree River":[-33.524244,19.208305],"Cape Town":[-33.922135,18.425475],"Century City":[-33.901326,18.51152],"Chris Hani":[-34.054849,18.710043],"Claremont":[-33.981709,18.467125],"Crawford":[-33.976428,18.50136],"Dal Josafat":[-33.706561,18.98034],"De Grendel":[-33.893479,18.578739],"Diep River":[-34.035423,18.467021],"Du Toit":[-33.923828,18.854181],"Eerste River":[-34.000479,18.730757],"Eikenfontein":[-33.857088,18.711334],"Elsies River":[-33.910518,18.569109],"Esplanade":[-33.923687,18.445823],"False Bay":[-34.102438,18.468772],"Faure":[-34.026346,18.747547],"Firgrove":[-34.055587,18.792682],"Fisantekraal":[-33.785193,18.71158],"Fish Hoek":[-34.137128,18.432533],"Glencairn":[-34.163458,18.432047],"Goodwood":[-33.914507,18.547472],"Gouda":[-33.301513,19.04164],"Harfield Road":[-33.988453,18.471247],"Hazendal":[-33.95319,18.502489],"Heathfield":[-34.045966,18.465538],"Heideveld":[-33.969939,18.561795],"Hermon":[-33.437996,18.968482],"Huguenot":[-33.729304,18.976682],"Kalbaskraal":[-33.572537,18.647651],"Kalk Bay":[-34.126259,18.450067],"Kapteinsklip":[-34.067035,18.620761],"Kenilworth":[-33.995298,18.473],"Kentemade":[-33.913081,18.497766],"Khayelitsha":[-34.048006,18.670767],"Klapmuts":[-33.806618,18.868684],"Klipheuwel":[-33.699253,18.70069],"Koeberg Road":[-33.92566,18.478854],"Koelenhof":[-33.87395,18.81957],"Kraaifontein":[-33.847105,18.723984],"Kuils River":[-33.933644,18.677566],"Kuyasa":[-34.054968,18.693433],"Lakeside":[-34.088462,18.462474],"Langa":[-33.939025,18.529981],"Lansdowne":[-33.987592,18.50393],"Lavistown":[-33.943431,18.583967],"Lentegeur":[-34.034396,18.6114],"Lynedoch":[-33.98133,18.77125],"M'bekweni":[-33.674584,18.985489],"Maitland":[-33.924698,18.487046],"Malan":[-33.57989,18.98289],"Malmesbury":[-33.467954,18.722366],"Mandalay":[-34.018902,18.624534],"Mellish":[-33.762434,18.717704],"Melton Rose":[-33.989404,18.720734],"Mikpunt":[-33.72212,18.70751],"Mitchell's Plain":[-34.050262,18.619136],"Monte Vista":[-33.891659,18.548864],"Mowbray":[-33.946505,18.473874],"Muizenberg":[-34.109586,18.467881],"Muldersvlei":[-33.830997,18.82814],"Mutual":[-33.922309,18.513664],"Ndabeni":[-33.928538,18.495207],"Netreg":[-33.952711,18.56355],"Newlands":[-33.974217,18.467607],"Nolungile":[-34.016941,18.648927],"Nonkqubela":[-34.026891,18.663094],"Nyanga":[-33.992837,18.560028],"Observatory":[-33.937964,18.471481],"Oosterzee":[-33.899973,18.607114],"Ottery":[-34.013491,18.4952],"Paarl":[-33.764976,18.964731],"Parow":[-33.909662,18.586289],"Pentech":[-33.934826,18.646189],"Philippi":[-34.013337,18.585021],"Pinelands":[-33.939619,18.49067],"Plumstead":[-34.021941,18.469698],"Retreat":[-34.059883,18.462989],"Romans River":[-33.474056,19.201581],"Rondebosch":[-33.962165,18.472316],"Rosebank":[-33.954731,18.473145],"Salt River":[-33.927229,18.465014],"Sarepta":[-33.926692,18.661232],"Simon's Town":[-34.186815,18.425507],"Soetendal":[-33.50752,18.98116],"Somerset West":[-34.08426,18.8415],"Southfield":[-34.032957,18.481678],"St. James":[-34.11929,18.458444],"Steenberg":[-34.076677,18.463605],"Stellenbosch":[-33.938817,18.849678],"Steurhof":[-34.02912,18.468853],"Stikland":[-33.904503,18.657177],"Stock Road":[-34.014168,18.606095],"Strand":[-34.114952,18.832457],"Sunny Cove":[-34.14432,18.43715],"Thornton":[-33.918881,18.532477],"Tygerberg":[-33.907466,18.601305],"Unibell":[-33.93707,18.628522],"Van Der Stel":[-34.094946,18.852389],"Vasco":[-33.911189,18.558561],"Vlottenburg":[-33.962044,18.799883],"Wellington":[-33.634618,18.991778],"Wetton":[-34.001981,18.501131],"Wintervogel":[-33.629563,18.669953],"Wittebome":[-34.013983,18.470749],"Wolseley":[-33.413014,19.196085],"Woltemade":[-33.922171,18.507651],"Woodstock":[-33.925269,18.446316],"Worcester":[-33.63333,19.43333],"Wynberg":[-34.004852,18.471209],"Ysterplaat":[-33.919974,18.476748]}};
+{
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const route=id=>NET.routes.find(r=>r.id===id), line=id=>NET.lines.find(l=>l.id===id);
+const OUT='fromCapeTown', IN='toCapeTown';
+
+/* ---------- simulated trains: same rules as SampleFeed.swift ---------- */
+const DWELL=20, TURN=480;
+const north=new Set(NET.routes.filter(r=>r.line==='northern').flatMap(r=>r.stations));
+const far=new Set(NET.routes.filter(r=>r.line==='outer').flatMap(r=>r.stations).filter(s=>!north.has(s)));
+const travel=(a,b)=>far.has(a)||far.has(b)?400:88;
+const heading=(r,d)=>d===OUT?r.stations:[...r.stations].reverse();
+function arrivalsAlong(stops){const out=[0];for(let i=1;i<stops.length;i++)out.push(out[i-1]+(i===1?0:DWELL)+travel(stops[i-1],stops[i]));return out}
+const plans=NET.trains.map(t=>{const r=route(t.route),f=heading(r,t.dir),fa=arrivalsAlong(f),runs={};
+  for(const d of [OUT,IN]){const stops=heading(r,d);runs[d]={stops,arr:arrivalsAlong(stops)}}
+  return {t,r,runs,len:fa.at(-1),start:fa[f.indexOf(t.at)]-t.s}});
+function tripsAt(elapsed,wall,ahead=2){return plans.flatMap(p=>{
+  const half=p.len+TURN,total=p.start+elapsed,run=Math.floor(total/half),first=total-run*half>=p.len?run+1:run;
+  return Array.from({length:ahead},(_,i)=>first+i).map(n=>makeTrip(p,n,total-n*half,wall))})}
+function makeTrip({t,r,runs},n,clock,wall){
+  const dir=n%2?(t.dir===OUT?IN:OUT):t.dir,{stops,arr}=runs[dir];
+  const calls=stops.map((s,i)=>({s,away:arr[i]-clock,gone:i<stops.length-1&&clock>=(i?arr[i]+DWELL:0)}));
+  const k=calls.findIndex(c=>!c.gone);
+  const progress=k>0?Math.min(1,Math.max(0,1-calls[k].away/travel(stops[k-1],stops[k]))):0;
+  return {id:t.n+'-'+n,n:t.n,route:r,line:r.line,dir,dest:stops.at(-1),running:clock>=0,calls,k,progress,late:t.late,
+    age:t.quiet?245+wall%180:(wall+t.n*1.7)%15}}
+const awayFrom=(t,s)=>{const c=t.calls.find(c=>c.s===s);return c&&!c.gone?c.away:null};
+const arrivalsAt=(s,dir)=>trips.filter(t=>(!dir||t.dir===dir)&&t.dest!==s).map(t=>({t,s,away:awayFrom(t,s)})).filter(a=>a.away!==null).sort((a,b)=>a.away-b.away);
+
+/* ---------- wording: same as Wording.swift ---------- */
+const mins=s=>Math.max(0,Math.round(s/60));
+const eta=s=>{const m=mins(s);return !m?'Now':m<60?m+' min':m%60?`${m/60|0} h ${m%60} min`:m/60+' h'};
+const report=t=>!t.running?'On the timetable, not running yet':t.age>=60?`No signal for ${t.age/60|0} min, times are estimates`:t.age<3?'Updated just now':`Updated ${t.age|0} seconds ago`;
+const late=t=>t.late?t.late+' min late':'On time';
+const count=n=>n?n+(n===1?' train':' trains'):'No trains';
+
+/* ---------- track geometry ---------- */
+const tracks=NET.tracks.map(t=>({...t,stops:t.stops.map(([s,x,y,d])=>({s,x,y,d}))}));
+const places={};for(const t of tracks)for(const p of t.stops){const l=places[p.s]??=[];if(!l.some(q=>q.x===p.x&&q.y===p.y))l.push(p)}
+const middle=s=>{const l=places[s],xs=l.map(p=>p.x),ys=l.map(p=>p.y);return{x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2}};
+function along(c,d){d=Math.max(0,d);for(let i=1;i<c.length;i++){const [ax,ay]=c[i-1],[bx,by]=c[i],n=Math.hypot(bx-ax,by-ay);if(d<=n)return{x:ax+(bx-ax)*d/n,y:ay+(by-ay)*d/n};d-=n}const e=c.at(-1);return{x:e[0],y:e[1]}}
+const legs={};
+function leg(a,b,l){return legs[a+b+l]??=(()=>{for(const t of [...tracks.filter(t=>t.line===l),...tracks.filter(t=>t.line!==l)]){const i=t.stops.findIndex(p=>p.s===a),j=t.stops.findIndex(p=>p.s===b);if(i>=0&&j>=0&&Math.abs(i-j)===1)return{t,from:t.stops[i].d,to:t.stops[j].d}}})()}
+function place(t){const next=t.calls[t.k].s;if(t.k<1){const p=middle(next);return{...p,a:t.dir===OUT?0:180}}
+  const g=leg(t.calls[t.k-1].s,next,t.line),d=g.from+(g.to-g.from)*t.progress,s=g.to>=g.from?1:-1,c=g.t.corners,p=along(c,d),b=along(c,d-3*s),f=along(c,d+3*s);
+  return{...p,a:Math.atan2(f.y-b.y,f.x-b.x)*180/Math.PI}}
+
+/* ---------- state ---------- */
+const S={tab:'map',filter:null,dir:null,home:'Claremont',follow:null,line:null,branch:null,lineDir:OUT,open:false,earlier:false,sheet:null,speed:10,elapsed:0,loc:null,from:null,to:null,more:[],j:null};
+const everyStation=[...new Set(NET.routes.flatMap(r=>r.stations))].sort((a,b)=>a.localeCompare(b));
+const serving=s=>NET.lines.filter(l=>NET.routes.some(r=>r.line===l.id&&r.stations.includes(s)));
+try{const h=localStorage.getItem('transit.home');if(everyStation.includes(h))S.home=h}catch{}
+
+/* ---------- location: pretend places, because a web preview can't read the phone's ---------- */
+const SPOTS=[['Rondebosch Common',-33.9569,18.4838],['Canal Walk, Century City',-33.8936,18.5110],['Muizenberg beach',-34.1087,18.4712],['Stellenbosch University',-33.9328,18.8644],['Johannesburg',-26.2041,28.0473]];
+const CUTOFF=20;
+const km=(a,b,c,d)=>{const r=Math.PI/180,h=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+function nearest(lat,lon){let best=null;for(const s in NET.geo){const d=km(lat,lon,...NET.geo[s]);if(!best||d<best.d)best={s,d}}return best}
+let toastTimer=0;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4500)}
+
+/* ---------- trip planner: direct trains first, otherwise one change between each pair of stops ---------- */
+const CHANGE=120;
+function journeys(a,b,after=-Infinity,on=null){
+  const at=(t,s)=>t.calls.findIndex(c=>c.s===s),open=(t,i)=>i>=0&&!t.calls[i].gone&&t.calls[i].away>=after+(t.id===on?0:CHANGE),out=[];
+  for(const t of later){const i=at(t,a);if(!open(t,i))continue;const e=at(t,b);
+    if(e>i){out.push({legs:[{t,i,e}],go:t.calls[i].away,end:t.calls[e].away});continue}
+    for(const u of later){if(u.n===t.n&&u.id===t.id)continue;const e2=at(u,b);if(e2<1)continue;let best=null;
+      for(let x=i+1;x<t.calls.length;x++){const y=at(u,t.calls[x].s);if(y>=0&&y<e2&&u.calls[y].away>=t.calls[x].away+CHANGE){best={legs:[{t,i,e:x},{t:u,i:y,e:e2}],go:t.calls[i].away,end:u.calls[e2].away};break}}
+      if(best)out.push(best)}}
+  out.sort((p,q)=>p.end-q.end||p.legs.length-q.legs.length||q.go-p.go);
+  const seen=new Set(),keep=[];for(const j of out){const last=j.legs.at(-1).t.id;if(seen.has(last))continue;seen.add(last);keep.push(j)}
+  return keep.slice(0,4)}
+const MOST=5,dests=()=>S.to?[S.to,...S.more]:[];
+/* Several stops: from each one, take the train that reaches the next stop soonest. */
+function itineraries(){const [b,...more]=dests(),a=S.from??S.home,js=[],first=journeys(a,b);let stuck=[a,b];
+  for(const j of first){const legs=[...j.legs];let end=j.end,here=b,ok=true;
+    for(const s of more){const next=journeys(here,s,end,legs.at(-1).t.id)[0];if(!next){stuck=[here,s];ok=false;break}legs.push(...next.legs);end=next.end;here=s}
+    if(ok)js.push({legs,go:j.go,end})}
+  return{js,stuck}}
+/* For each leg: the number of the stop it ends at, or 0 if it only ends in a change of trains. */
+const reaches=j=>{const ds=dests();let n=0;return j.legs.map(l=>l.t.calls[l.e].s===ds[n]?++n:0)};
+const changes=j=>{const n=reaches(j).filter(r=>!r).length;return n?n+(n===1?' change':' changes'):'no changes'};
+/* A finished train drops out of the list, but the plan still needs it. */
+function tripById(id){const [n,run]=id.split('-').map(Number),p=plans.find(p=>p.t.n===n);return p&&makeTrip(p,run,p.start+S.elapsed-run*(p.len+TURN),(performance.now()-born)/1000)}
+const jid=j=>j.legs.map(l=>l.t.id+'/'+l.i+'/'+l.e).join('|');
+function chosen(){if(!S.j)return null;const legs=S.j.split('|').map(p=>{const [id,i,e]=p.split('/');return{t:later.find(t=>t.id===id)??tripById(id),i:+i,e:+e}});
+  if(legs.some(l=>!l.t))return null;return{legs,go:legs[0].t.calls[legs[0].i].away,end:legs.at(-1).t.calls[legs.at(-1).e].away}}
+const born=performance.now();let last=born,trips=[],later=[];
+function tick(){const now=performance.now();S.elapsed+=(now-last)/1000*S.speed;last=now;trips=tripsAt(S.elapsed,(now-born)/1000);later=S.to?tripsAt(S.elapsed,(now-born)/1000,5+3*S.more.length):[]}
+const focus=()=>trips.find(t=>t.id===S.follow)??arrivalsAt(S.home,S.dir)[0]?.t;
+const target=t=>t.calls.find(c=>c.s===S.home&&!c.gone)??t.calls[t.k];
+
+/* ---------- drawing the page ---------- */
+const ico={map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',lines:'<path d="M5 6h14M5 12h14M5 18h14"/>',trip:'<rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 10h14M8 21l2-4M16 21l-2-4M9 13.5h.01M15 13.5h.01"/>',pin:'<path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>',next:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m15 6-6 6 6 6"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',plus:'<path d="M12 5v14M5 12h14"/>',swap:'<path d="M8 4v16M8 20l-4-4M8 20l4-4M17 20V4M17 4l-4 4M17 4l4 4"/>',here:'<path d="M20 4 3.5 11l7 2.500 2.500 7Z"/>',aim:'<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',tick:'<path d="m5 12.5 4.5 4.5L19 7.5"/>'};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ico[n]}</svg>`;
+const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+const col=l=>`var(--${l})`;
+const big=s=>{const m=mins(s);return !m?'<b>Now</b>':m<60?`<b>${m}</b><span>min</span>`:`<b>${m/60|0}</b><span>h</span><b>${m%60}</b><span>min</span>`};
+/* Patches the page in place, so a tap is never lost when the clock ticks. */
+function morph(a,b){
+  if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName)return a.replaceWith(b.cloneNode(true));
+  if(a.nodeType===3){if(a.data!==b.data)a.data=b.data;return}
+  for(const n of [...a.attributes])if(!b.hasAttribute(n.name))a.removeAttribute(n.name);
+  for(const n of b.attributes)if(a.getAttribute(n.name)!==n.value)a.setAttribute(n.name,n.value);
+  kids(a,b)}
+function kids(a,b){const x=[...a.childNodes],y=[...b.childNodes];y.forEach((n,i)=>x[i]?morph(x[i],n):a.append(n.cloneNode(true)));x.slice(y.length).forEach(n=>n.remove())}
+const cache={};
+function put(id,html){if(cache[id]===html)return;cache[id]=html;const t=document.createElement('template');t.innerHTML=html;kids($(id),t.content)}
+
+const arrRow=({t,away})=>`<li><button type="button" class="arr ${t.running?'':'plan'}" data-do="follow" data-v="${t.id}"><span class="bar" style="background:${col(t.line)}"></span><span><strong>To ${esc(t.dest)}</strong><span class="sub">${esc(line(t.line).name)}, train ${t.n}${t.running?t.late?` · <span class="late">${late(t)}</span>`:'':' · Timetable'}</span></span><span class="t">${eta(away)}</span></button></li>`;
+const seg=(k,v,opts)=>`<div class="seg" role="group" aria-label="Direction">${opts.map(([x,l])=>`<button type="button" data-do="${k}" data-v="${x??''}" aria-pressed="${v===x}">${l}</button>`).join('')}</div>`;
+
+function drawMapCards(){
+  put('stop',`<button type="button" class="pick" data-do="picker" aria-label="Your stop, ${esc(S.home)}. Change">${icon('pin')}<span><small>${S.loc?.s?'Nearest station':'Your stop'}</small><strong>${esc(S.home)}</strong></span></button><button type="button" class="tag" data-do="sample">Sample data</button>`);
+  put('chips',`<button type="button" data-do="filter" data-v="" aria-pressed="${!S.filter}">All lines</button>`+NET.lines.map(l=>`<button type="button" data-do="filter" data-v="${l.id}" aria-pressed="${S.filter===l.id}"><span class="dot" style="background:${col(l.id)}"></span>${l.short}</button>`).join(''));
+  const t=focus();
+  if(!t)put('focuswrap',`<div id="focus"><div class="top"><div><h2>No trains on the way</h2><p class="sub">Nothing is heading for ${esc(S.home)} right now</p></div></div></div>`);
+  else{const g=target(t),end=t.calls.indexOf(g),atHome=g.s===S.home,from=Math.max(0,Math.max(end-4,t.k-1)),near=t.k-1>=end-4;
+    let show=t.calls.slice(Math.max(0,end-4),end+1);if(!atHome)show=t.calls.slice(Math.max(0,t.k-1),Math.max(0,t.k-1)+5);
+    const b=show[0]?t.calls.indexOf(show[0]):0,pos=(t.k-1+t.progress)-b,cab=t.running&&t.k>0&&pos>=0&&pos<=show.length-1;
+    put('focuswrap',`<button type="button" id="focus" data-do="tab" data-v="trip" style="--c:${col(t.line)}"><span class="top"><span><h2>To ${esc(t.dest)}</h2><span class="row sub"><span class="pill" style="background:var(--c)"></span>${esc(line(t.line).name)}, train ${t.n}${atHome?'':' · next '+esc(g.s)}</span></span><span class="big">${big(g.away)}</span></span><ol class="strip" aria-hidden="true">${show.map(c=>`<li class="${c.s===S.home?'home':''}">${esc(c.s)}</li>`).join('')}${cab?`<span class="cab" style="left:${((pos+.5)/show.length*100).toFixed(2)}%">${arrow}</span>`:''}</ol></button>`)}
+  const list=arrivalsAt(S.home,S.dir);
+  put('moreIn',`<div class="row"><strong>Next at ${esc(S.home)}</strong>${S.follow?'<button type="button" class="tag end" data-do="unfollow">Follow next train</button>':''}</div>${seg('dir',S.dir,[[null,'Both'],[IN,'To Cape Town'],[OUT,'From Cape Town']])}<ul>${list.slice(0,8).map(arrRow).join('')||`<li class="sub" style="padding:14px 0">No trains this way at the moment.</li>`}</ul>`);
+  $('panel').classList.toggle('open',S.open);$('grab').setAttribute('aria-expanded',S.open);$('grab').setAttribute('aria-label',S.open?'Show fewer trains':'Show more trains');
+  put('zoom',icon(cam.z>1.05?'fit':'aim'));$('zoom').setAttribute('aria-label',cam.z>1.05?'Show the whole network':'Zoom in on your train')}
+
+const cabRow=(t,label)=>`<li class="cab"><button type="button" data-do="follow" data-v="${t.id}"><span class="r"><span>${icon('trip')}</span></span>${label}</button></li>`;
+function drawLines(){
+  if(S.line){const l=line(S.line),rs=NET.routes.filter(r=>r.line===l.id),r=rs.find(r=>r.id===S.branch)??rs[0],stops=heading(r,S.lineDir),mine=trips.filter(t=>t.line===l.id&&t.dir===S.lineDir);
+    const between=mine.filter(t=>t.running);
+    const ends=rs.map(r=>r.id==='bellville-monte-vista'?'Monte Vista':r.id==='bellville-sarepta'?'Bellville':r.stations.at(-1));
+    const rows=stops.map((s,i)=>{const best=mine.map(t=>awayFrom(t,s)).filter(a=>a!==null).sort((a,b)=>a-b)[0];
+      const here=between.filter(t=>t.k>0&&t.calls[t.k-1].s===s&&t.calls[t.k].s===stops[i+1]);
+      return `<li class="${i?'':'a'} ${i===stops.length-1?'z':''} ${s===S.home?'home':''}"><button type="button" data-do="station" data-v="${esc(s)}"><span class="r"></span><span class="n">${esc(s)}${s===S.home?'<small>Your stop</small>':''}</span><span class="t ${best===undefined?'none':''}">${best===undefined?'No train':eta(best)}</span></button></li>`+here.map(t=>cabRow(t,`Train ${t.n} to ${esc(t.dest)}`)).join('')}).join('');
+    return put('v-lines',`<button type="button" class="back" data-do="line" data-v="">${icon('back')}Lines</button><div><h1>${esc(l.name)}</h1><p class="row sub" style="margin-top:8px"><span class="pill" style="background:${col(l.id)}"></span>${count(trips.filter(t=>t.line===l.id&&t.running).length)} running</p></div>${rs.length>1?`<div class="chips" style="margin:0 calc(var(--side)*-1);padding-bottom:0" role="group" aria-label="Branch">${rs.map((x,i)=>`<button type="button" data-do="branch" data-v="${x.id}" aria-pressed="${x===r}">${esc(ends[i])}</button>`).join('')}</div>`:''}${seg('lineDir',S.lineDir,[[IN,'To Cape Town'],[OUT,'From Cape Town']])}<ol class="card stops" style="--c:${col(l.id)}">${rows}</ol><button type="button" class="wide" data-do="showline" data-v="${l.id}">Show on the map</button>`)}
+  const t=focus(),g=t&&target(t);
+  put('v-lines',`<div><h1>Lines</h1><p class="sub" style="font-size:14px;margin-top:6px">${count(trips.filter(t=>t.running).length)} running in this sample</p></div>${t?`<button type="button" class="hero" data-do="tab" data-v="trip"><span><strong>${S.follow?'Your train':'Your next train'}</strong><span class="row sub"><span class="pill" style="background:${col(t.line)}"></span>${esc(line(t.line).name)} to ${esc(g.s)}</span></span><span class="big">${big(g.away)}</span></button>`:''}<div class="card">${NET.lines.map(l=>`<button type="button" class="line" data-do="line" data-v="${l.id}"><span class="bar" style="background:${col(l.id)}"></span><span><strong>${esc(l.name)}</strong><span class="sub">${esc(l.summary)}</span></span><span class="end">${count(trips.filter(t=>t.line===l.id&&t.running).length)}${icon('next')}</span></button>`).join('')}</div>`)}
+
+function drawPlanner(){const a=S.from??S.home,b=S.to,ds=dests(),goal=ds.at(-1),many=ds.length>1;
+  const box=`<div class="card plan"><div class="ft"><button type="button" data-do="pickfor" data-v="from"><i class="o"></i><span><small>From${!S.from&&S.loc?.s?' · nearest to you':''}</small><strong>${esc(a)}</strong></span></button>${ds.map((s,i)=>`<div class="way"><button type="button" data-do="pickfor" data-v="${i}"><i class="o ${s===goal&&i===ds.length-1?'e':''}"></i><span><small>${!many?'Where to?':i===ds.length-1?'Last stop':'Stop '+(i+1)}</small><strong>${esc(s)}</strong></span></button>${many?`<button type="button" class="x" data-do="drop" data-v="${i}" aria-label="Remove ${esc(s)}">${icon('x')}</button>`:''}</div>`).join('')||'<button type="button" data-do="pickfor" data-v="to"><i class="o e"></i><span><small>Where to?</small><strong class="faint">Choose a station</strong></span></button>'}${b&&ds.length<MOST?`<button type="button" class="add" data-do="pickfor" data-v="add">${icon('plus')}<strong>Add a stop</strong></button>`:''}</div>${b?`<button type="button" class="x sw" data-do="swap" aria-label="Reverse the trip">${icon('swap')}</button>`:''}</div>`;
+  if(!b)return{box};
+  const j=chosen();
+  if(j){const hit=reaches(j),cards=j.legs.map((l,n)=>{const last=n===j.legs.length-1,c=l.t.calls,k=l.t.k,done=!last&&c[l.e].away<=0,run=l.t.running&&k>l.i&&k<=l.e&&!done,stay=(m)=>j.legs[m]?.t.id===l.t.id;
+      return `<div><p class="row leg"><span class="pill" style="background:${col(l.t.line)}"></span><strong>Train ${l.t.n} to ${esc(l.t.dest)}</strong>${l.t.running?`<span class="end sub ${l.t.late?'late':'ok'}">${late(l.t)}</span>`:'<span class="end sub">Timetable</span>'}</p><ol class="card stops" style="--c:${col(l.t.line)};--pale:color-mix(in srgb,${col(l.t.line)} 38%,var(--card))">${c.slice(l.i,l.e+1).map((q,o)=>{const i=l.i+o,on=i===l.i,off=i===l.e,past=q.gone||done,note=on?(stay(n-1)?'Stay on this train':'Get on here'):off?(!hit[n]?'Change trains here':last?'Get off here':`Stop ${hit[n]}, ${stay(n+1)?'stay on the train':'get off here'}`):'';
+        return (run&&i===k?`<li class="cab"><button type="button" data-do="station" data-v="${esc(q.s)}"><span class="r"><span>${icon('trip')}</span></span>Train ${l.t.n} is here</button></li>`:'')+`<li class="${on?'a':''} ${off?'z':''} ${past?'gone':''} ${note?'home':''}"><button type="button" data-do="station" data-v="${esc(q.s)}"><span class="r"></span><span class="n">${esc(q.s)}${note?`<small>${note}</small>`:''}</span><span class="t">${off&&done?'Arrived':past?'Departed':eta(q.away)}</span></button></li>`}).join('')}</ol></div>`}).join('');
+    return{box,body:`<button type="button" class="back" data-do="journey" data-v="">${icon('back')}All options</button><div><h1 style="font-size:28px">${j.end<=0?'You have arrived':`${many?'Reach':'Get off at'} ${esc(goal)} ${mins(j.end)?'in '+eta(j.end):'now'}`}</h1><p class="sub" style="margin-top:8px">${many?`Via ${ds.slice(0,-1).map(esc).join(', ')}, with ${changes(j)}`:j.legs.length>1?`One change, at ${esc(j.legs[0].t.calls[j.legs[0].e].s)}`:'Direct, no changes'}</p></div>${cards}`}}
+  const twice=[a,...ds].find((s,i,l)=>s===l[i+1]),{js,stuck}=twice?{js:[]}:itineraries();
+  return{box,body:twice?`<p class="sub">${many?esc(twice)+' is in your trip twice in a row. Change or remove one of them.':'You are already there. Choose a different station.'}</p>`:js.length?`<div><h2 class="h">Ways to get there</h2><ul class="card opts">${js.map(j=>`<li><button type="button" class="arr" data-do="journey" data-v="${jid(j)}"><span class="bars">${j.legs.map(l=>`<span class="bar" style="background:${col(l.t.line)}"></span>`).join('')}</span><span><strong>Leaves ${j.go<30?'now':'in '+eta(j.go)}</strong><span class="sub">${many?changes(j):j.legs.length>1?'Change at '+esc(j.legs[0].t.calls[j.legs[0].e].s):'Direct on train '+j.legs[0].t.n}, ${eta(j.end-Math.max(0,j.go))} trip</span></span><span class="t">${eta(j.end)}<small>arrives</small></span></button></li>`).join('')}</ul></div>`:`<p class="sub">None of the simulated trains can get from ${esc(stuck[0])} to ${esc(stuck[1])} soon. Try another station.</p>`}}
+
+function drawTrip(){const t=focus(),pl=drawPlanner(),head=`<h1>Trip</h1>${pl.box}`;if(pl.body)return put('v-trip',head+pl.body);const back=head;
+  if(!t)return put('v-trip',`${back}<div class="empty">${icon('trip')}<h2>No train to follow</h2><p class="sub">When a train is heading for ${esc(S.home)}, it shows up here.</p></div>`);
+  const k=Math.max(0,t.k-1),from=S.earlier?0:k,shown=t.calls.slice(from),running=t.running&&t.k>0;
+  const rows=(from?`<li class="earlier"><button type="button" data-do="earlier"><span class="r"></span>Show ${from} earlier ${from===1?'stop':'stops'}</button></li>`:'')+shown.map((c,j)=>{const i=from+j,here=running&&c.away<=0&&!c.gone;
+    return (running&&i===t.k?cabRow(t,here?`Train ${t.n} is at ${esc(c.s)}`:`Train ${t.n} is here`):'')+`<li class="${i?'':'a'} ${i===t.calls.length-1?'z':''} ${c.gone?'gone':''} ${c.s===S.home&&!c.gone?'home':''}"><button type="button" data-do="station" data-v="${esc(c.s)}"><span class="r"></span><span class="n">${esc(c.s)}${c.s===S.home?'<small>Your stop</small>':''}</span><span class="t">${c.gone?'Departed':eta(c.away)}</span></button></li>`}).join('');
+  put('v-trip',`${back}<div><h2 class="h" style="font-size:22px">${S.follow?'Your train':'Next train'}: to ${esc(t.dest)}</h2><p class="row sub" style="margin-top:8px;font-size:14px"><span class="pill" style="background:${col(t.line)}"></span>${esc(line(t.line).name)}, train ${t.n}${t.running?`<span class="end ${t.late?'late':'ok'}" style="font-weight:600">${late(t)}</span>`:''}</p></div><p class="sub faint" style="margin-top:-6px">Sample data. ${report(t)}</p><ol class="card stops" style="--c:${col(t.line)};--pale:color-mix(in srgb,${col(t.line)} 38%,var(--card))">${rows}</ol>`)}
+
+function drawSheet(){const k=S.sheet;$('phone').classList.toggle('modal',!!k);if(!k)return;
+  $('sheet').classList.toggle('tall',k.t==='picker');
+  const head=h=>`<header><h2>${h}</h2><button type="button" class="x" data-do="close" aria-label="Close">${icon('x')}</button></header>`;
+  if(k.t==='picker'){const q=k.q.trim().toLowerCase(),hit=everyStation.filter(s=>s.toLowerCase().includes(q)&&!(k.f==='add'&&s===dests().at(-1)));
+    put('sheet',`${head(k.f==='from'?'Where are you starting?':k.f==='add'?'Add a stop':k.f?'Where are you going?':'Choose your stop')}<div style="padding:0 var(--side) 8px"><input id="q" type="search" placeholder="Search ${everyStation.length} stations" aria-label="Search stations" autocomplete="off"></div><div class="scroll" style="gap:0">${hit.map(s=>`<button type="button" class="st" data-do="${!k.f?'home':k.f==='from'?'from':'dest'}" data-v="${esc(s)}">${esc(s)}<span class="dots">${serving(s).map(l=>`<span class="dot" style="background:${col(l.id)}"></span>`).join('')}</span>${s===(k.f==='from'?S.from??S.home:k.f?dests()[k.f]:S.home)?icon('tick'):''}</button>`).join('')||`<p class="sub" style="padding:20px 0">No station matches “${esc(k.q)}”.</p>`}</div>`)}
+  else if(k.t==='station'){const list=arrivalsAt(k.s);
+    put('sheet',`${head(esc(k.s))}<div class="scroll"><p class="row sub" style="flex-wrap:wrap;gap:6px 14px">${serving(k.s).map(l=>`<span class="row"><span class="dot" style="background:${col(l.id)}"></span>${esc(l.name)}</span>`).join('')}</p><ul>${list.slice(0,4).map(arrRow).join('')||'<li class="sub" style="padding:14px 0">No trains on the way here.</li>'}</ul>${k.s===S.home?'<p class="sub">This is your stop.</p>':`<button type="button" class="wide" data-do="home" data-v="${esc(k.s)}">Make this my stop</button>`}</div>`)}
+  else if(k.t==='loc')put('sheet',`${head('Use your location?')}<div class="scroll"><p class="sub" style="font-size:15px">The app sets your stop to the nearest station by itself. This preview can't read your real location, so choose where to pretend you are.</p><div class="card spots">${SPOTS.map((p,i)=>`<button type="button" class="st" data-do="locate" data-v="${i}">${icon('here')}${p[0]}${i===4?'<span class="end sub">too far away</span>':''}</button>`).join('')}</div><button type="button" class="quietbtn" style="justify-content:center" data-do="deny">Don't allow</button></div>`);
+  else put('sheet',`${head('Sample data')}<div class="scroll"><p class="sub" style="font-size:15px">These 11 trains are simulated. No tracking boxes are on real trains yet, so please don't plan a journey with this.</p><strong>Sample speed</strong><div class="seg" role="group" aria-label="Sample speed">${[[1,'Real time'],[10,'10×'],[60,'60×']].map(([v,l])=>`<button type="button" data-do="speed" data-v="${v}" aria-pressed="${S.speed===v}">${l}</button>`).join('')}</div><button type="button" class="quietbtn" data-do="asklocation">${icon('here')}${S.loc?'Pretend location: '+esc(S.loc.name):'Pretend location: off'}</button><p class="sub faint">Station locations © OpenStreetMap contributors</p></div>`)}
+
+function draw(){
+  /* follow whichever train the plan is on now */
+  {const j=chosen(),l=j&&(j.legs.find(l=>l.t.calls[l.e].away>0)??j.legs.at(-1));if(l&&trips.some(t=>t.id===l.t.id))S.follow=l.t.id}
+  put('tabs',[['map','Map'],['lines','Lines'],['trip','Trip']].map(([t,l])=>`<button type="button" data-do="tab" data-v="${t}"${S.tab===t?' aria-current="page"':''}>${icon(t)}<span>${l}</span></button>`).join(''));
+  for(const t of ['map','lines','trip'])$('v-'+t).classList.toggle('on',S.tab===t);
+  drawMapCards();drawLines();drawTrip();drawSheet()}
+
+/* ---------- the rail diagram ---------- */
+const B={x:4,y:22,w:394,h:486,cx:201,cy:265},cam={z:1,x:0,y:0};
+const canvas=$('net'),ctx=canvas.getContext('2d'),mapEl=$('map');let view={x:0,y:0,w:1,h:1,cx:0,cy:0},size={w:0,h:0};
+const fit=()=>Math.max(.1,Math.min(view.w/B.w,view.h/B.h)),scale=()=>fit()*cam.z;
+const scr=p=>({x:view.cx+cam.x+(p.x-B.cx)*scale(),y:view.cy+cam.y+(p.y-B.cy)*scale()});
+function clamp(){const s=scale(),on=cam.z>1.01?1:0,sx=Math.max(0,(B.w*s-view.w)/2+40)*on,sy=Math.max(0,(B.h*s-view.h)/2+40)*on;cam.x=Math.min(sx,Math.max(-sx,cam.x));cam.y=Math.min(sy,Math.max(-sy,cam.y))}
+function zoomTo(z,at){z=Math.min(5,Math.max(1,z));const r=z/cam.z,dx=at.x-view.cx,dy=at.y-view.cy;cam.x=dx-(dx-cam.x)*r;cam.y=dy-(dy-cam.y)*r;cam.z=z;clamp()}
+function measure(){const m=mapEl.getBoundingClientRect(),z=m.width/mapEl.offsetWidth||1,top=($('over').getBoundingClientRect().bottom-m.top)/z,panel=S.open?null:($('panel').getBoundingClientRect().top-m.top)/z;
+  if(panel!==null||!view.bot)view.bot=panel??($('panel').getBoundingClientRect().top-m.top)/z;
+  size={w:mapEl.offsetWidth,h:mapEl.offsetHeight};view={...view,x:4,y:top,w:size.w-8,h:Math.max(80,view.bot-top-6)};view.cx=view.x+view.w/2;view.cy=view.y+view.h/2;clamp();
+  $('zoom').style.top=(view.bot-58)+'px';
+  const d=Math.min(3,devicePixelRatio||1);canvas.width=size.w*d;canvas.height=size.h*d;ctx.setTransform(d,0,0,d,0,0);paint()}
+const css=n=>getComputedStyle(probe).getPropertyValue(n);
+const probe=document.createElement('span');probe.hidden=true;document.body.append(probe);
+const color=v=>{probe.style.color=`var(--${v})`;return getComputedStyle(probe).color};
+function label(text,p,side,px,bold,gap){
+  ctx.font=`${bold?700:500} ${px}px -apple-system,"SF Pro Text",Inter,Helvetica,Arial,sans-serif`;ctx.save();ctx.translate(p.x,p.y);
+  let x=0,y=0,al='left';const g=gap;
+  if(side==='leading'){x=-g;al='right'}else if(side==='trailing')x=g;else if(side==='above'){y=-g-px*.9;al='center'}else if(side==='belowLeading'){x=-g*.8;y=g*.75+px*.5;al='right'}else if(side==='below'){y=g+px*.6;al='center'}
+  else if(side==='tiltedUp'){ctx.translate(g*.35,-g*.75);ctx.rotate(-Math.PI/4)}else if(side==='tiltedDownLeading'){ctx.translate(-g*.35,g*.75);ctx.rotate(-Math.PI/4);al='right'}else if(side==='tiltedDownTrailing'){ctx.translate(g*.35,g*.75);ctx.rotate(Math.PI/4)}
+  else if(side==='upright'){ctx.translate(g+px*.4,0);ctx.rotate(-Math.PI/2);al='center'}
+  ctx.textAlign=al;ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=C.bg;ctx.globalAlpha*=.92;ctx.strokeText(text,x,y);ctx.globalAlpha/=.92;ctx.fillStyle=bold?C.ink:C.soft;ctx.fillText(text,x,y);ctx.restore()}
+let C={};
+function paint(){C={};for(const k of ['bg','card','ink','soft','southern','capeFlats','central','northern','outer'])C[k]=color(k);
+  const s=scale(),g=Math.min(2.4,Math.max(.8,Math.sqrt(s))),all=s>=2.1,dim=l=>!S.filter||S.filter===l?1:.14;
+  ctx.clearRect(0,0,size.w,size.h);ctx.lineCap='round';ctx.lineJoin='round';
+  for(const t of tracks){ctx.globalAlpha=dim(t.line);ctx.strokeStyle=C[t.line];ctx.lineWidth=5*g;ctx.beginPath();const c=t.corners.map(([x,y])=>scr({x,y}));ctx.moveTo(c[0].x,c[0].y);
+    for(let i=1;i<c.length-1;i++)ctx.arcTo(c[i].x,c[i].y,c[i+1].x,c[i+1].y,10*s);const e=c.at(-1);ctx.lineTo(e.x,e.y);ctx.stroke()}
+  ctx.fillStyle='#fff';for(const t of tracks){ctx.globalAlpha=dim(t.line);for(const p of t.stops){const q=scr(p);ctx.beginPath();ctx.arc(q.x,q.y,1.7*g,0,7);ctx.fill()}}
+  const shown=n=>!S.filter||serving(n).some(l=>l.id===S.filter);
+  const ring=(n,r,w)=>{const ps=places[n].map(scr),a=ps.reduce((m,p)=>p.y+p.x*.01<m.y+m.x*.01?p:m),b=ps.reduce((m,p)=>p.y+p.x*.01>m.y+m.x*.01?p:m);ctx.globalAlpha=shown(n)?1:.2;ctx.lineCap='round';
+    for(const [cl,ww] of [[C.ink,2*r+w],[C.card,2*r-w]]){ctx.strokeStyle=cl;ctx.lineWidth=ww;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x+.01,b.y);ctx.stroke()}};
+  for(const n of NET.termini)ring(n,4.5*g,2*g);ring('Bellville',5*g,2*g);
+  if(all)for(const n of ['Woodstock','Salt River','Koeberg Road','Maitland','Esplanade','Ysterplaat','Ndabeni','Pinelands','Heathfield'])ring(n,3*g,1.4*g);
+  {const a=scr({x:40,y:212}),b=scr({x:40,y:246});ctx.globalAlpha=1;ctx.strokeStyle=C.ink;ctx.lineWidth=11*g;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+  if(S.home!=='Cape Town')ring(S.home,6*g,3*g);
+  const px=Math.max(9,Math.min(12.5,10.5*Math.max(.86,Math.min(1.15,s))));
+  for(const n of everyStation){const own=n===S.home,maj=NET.major.includes(n);if(!own&&!maj&&!all)continue;if(!own&&n!=='Cape Town'&&!shown(n))continue;ctx.globalAlpha=1;
+    const m=scr(middle(n));let side=NET.sides[n];if(n==='Stellenbosch'&&!all)side='upright';if(n==='Century City'&&!all)side='above';
+    if(n==='Cape Town'){const t=scr({x:34,y:212});label(n,{x:cam.z<1.3?Math.max(8,t.x-20*g):t.x-8*g,y:t.y-5*g-px*.8},'x',px*1.14,1,0);continue}
+    const span=places[n].map(scr),half=side==='leading'||side==='trailing'?(Math.max(...span.map(p=>p.x))-Math.min(...span.map(p=>p.x)))/2:(Math.max(...span.map(p=>p.y))-Math.min(...span.map(p=>p.y)))/2;
+    label(n,m,side,own?px*1.14:px,own,half+(own?11:maj?8.5:6.5)*g)}
+  ctx.globalAlpha=1;moveTrains()}
+const btns={};
+function moveTrains(){const f=focus(),live=trips.filter(t=>t.running),seen=new Set();
+  for(const t of live){seen.add(t.id);let b=btns[t.id];if(!b){b=btns[t.id]=document.createElement('button');b.type='button';b.dataset.do='follow';b.dataset.v=t.id;b.innerHTML=`<i>${arrow}</i>`;b.style.setProperty('--c',col(t.line));$('trains').append(b)}
+    const p=place(t),q=scr(p),on=f?.id===t.id,g=target(t),cls=`${t.line} ${on?'on':''} ${t.age>=60?'quiet':''} ${on&&q.x<92?'flip':''}`;
+    b.style.transform=`translate(${q.x.toFixed(2)}px,${q.y.toFixed(2)}px)`;b.firstChild.firstChild.style.transform=`rotate(${p.a.toFixed(1)}deg)`;b.style.zIndex=on?2:1;
+    if(b.className!==cls)b.className=cls;b.style.opacity=!S.filter||S.filter===t.line?1:.14;
+    const say=`Train ${t.n} to ${t.dest}, next stop ${t.calls[t.k].s}`;if(b.ariaLabel!==say)b.ariaLabel=say;
+    let e=b.querySelector('em');if(on&&(!S.filter||S.filter===t.line)){if(!e){e=document.createElement('em');b.append(e)}const w=eta(g.away);if(e.textContent!==w)e.textContent=w}else e?.remove()}
+  for(const id in btns)if(!seen.has(id)){btns[id].remove();delete btns[id]}}
+let glide=0;
+function flyTo(z,p){const from={...cam},s=fit()*z,to={z,x:p?(B.cx-p.x)*s:0,y:p?(B.cy-p.y)*s:0},t0=performance.now(),id=++glide,ms=matchMedia('(prefers-reduced-motion:reduce)').matches?1:420;
+  const step=now=>{if(id!==glide)return;const k=Math.min(1,(now-t0)/ms),e=1-(1-k)**3;cam.z=from.z+(to.z-from.z)*e;cam.x=from.x+(to.x-from.x)*e;cam.y=from.y+(to.y-from.y)*e;clamp();paint();k<1?requestAnimationFrame(step):drawMapCards()};requestAnimationFrame(step)}
+
+/* pinch, drag, wheel, tap */
+const fingers=new Map();let moved=0,grab=null,lastTap=0;
+const at=e=>{const m=mapEl.getBoundingClientRect(),z=m.width/mapEl.offsetWidth||1;return{x:(e.clientX-m.left)/z,y:(e.clientY-m.top)/z}};
+const mid=()=>{const [a,b]=[...fingers.values()];return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}:{...a,d:0}};
+mapEl.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,at(e));if(fingers.size===1)moved=0;grab=mid();glide++});
+addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,at(e));const m=mid();moved+=Math.hypot(m.x-grab.x,m.y-grab.y)+Math.abs(m.d-grab.d);if(moved<5)return;
+  cam.x+=m.x-grab.x;cam.y+=m.y-grab.y;if(m.d&&grab.d)zoomTo(cam.z*m.d/grab.d,m);clamp();grab=m;paint()});
+const lift=e=>{if(!fingers.delete(e.pointerId))return;if(fingers.size)grab=mid();else if(moved>=5)drawMapCards()};
+addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+mapEl.addEventListener('wheel',e=>{e.preventDefault();zoomTo(cam.z*Math.exp(-e.deltaY*.0022),at(e));paint();drawMapCards()},{passive:false});
+mapEl.addEventListener('click',e=>{if(moved>=5){e.stopPropagation();return}if(e.target.closest('button'))return;const p=at(e),now=performance.now();
+  if(now-lastTap<320){lastTap=0;const z=cam.z*2.2;zoomTo(z,p);paint();drawMapCards();return}lastTap=now;
+  if(scale()<2.1)return;let best=null,d=24;for(const n of everyStation)for(const q of places[n]){const r=scr(q),h=Math.hypot(r.x-p.x,r.y-p.y);if(h<d){d=h;best=n}}
+  if(best){lastTap=0;act.station(best)}},true);
+
+/* ---------- what each tap does ---------- */
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const closeSheet=()=>{S.sheet=null};
+const act={
+  tab(v){S.tab=v;if(v==='trip')S.earlier=false},
+  filter(v){S.filter=v&&S.filter!==v?v:null;paint()},
+  dir(v){S.dir=v||null;S.follow=null},
+  follow(v){S.follow=v;S.j=null;S.to=null;S.more=[];S.earlier=false;const t=trips.find(t=>t.id===v);if(S.filter&&t&&S.filter!==t.line)S.filter=null;if(S.sheet){closeSheet();S.tab='trip'}else if(S.tab==='lines')S.tab='trip';else if(S.open&&t){S.open=false}
+    if(S.tab==='trip')$('v-trip').scrollTop=0;paint()},
+  unfollow(){S.follow=null;S.j=null},
+  picker(){S.sheet={t:'picker',q:''};cache.sheet=null;setTimeout(()=>{const q=$('q');if(q){q.value='';if(matchMedia('(hover:hover)').matches)q.focus()}},60)},
+  pickfor(v){act.picker();S.sheet.f=v},
+  from(v){S.from=v;S.j=null;closeSheet()},dest(v){const f=S.sheet.f,l=dests();l[f==='add'?l.length:f==='to'?0:+f]=v;[S.to,...S.more]=l;S.j=null;tick();closeSheet();$('v-trip').scrollTop=0},
+  drop(v){const l=dests();l.splice(+v,1);[S.to,...S.more]=l;S.j=null;tick()},
+  swap(){[S.from,S.to,...S.more]=[S.from??S.home,...dests()].reverse();S.j=null;tick()},
+  journey(v){S.j=v||null;$('v-trip').scrollTop=0;if(v){S.follow=v.split('/')[0];paint()}},
+  asklocation(){S.sheet={t:'loc'}},deny(){S.loc=null;closeSheet();keep('transit.loc','off')},
+  locate(v){const p=SPOTS[v],n=nearest(p[1],p[2]);closeSheet();keep('transit.loc',v);S.from=null;S.j=null;
+    if(n.d<=CUTOFF){S.loc={name:p[0],s:n.s};act.home(n.s);S.loc={name:p[0],s:n.s};toast(`Your stop is now ${n.s}, ${n.d.toFixed(1)} km away`)}
+    else{S.loc={name:p[0],s:null};toast(`No station within ${CUTOFF} km, so your stop stays ${S.home}`)}},
+  sample(){S.sheet={t:'sample'}},station(v){S.sheet={t:'station',s:v};drawSheet();$('sheet').focus({preventScroll:true})},close(){closeSheet()},
+  home(v){S.home=v;S.follow=null;S.from=null;S.j=null;if(S.loc)S.loc.s=null;closeSheet();try{localStorage.setItem('transit.home',v)}catch{}paint()},
+  line(v){S.line=v||null;const f=focus(),t=f?.line===v?f:trips.find(t=>t.running&&t.line===v);S.branch=t?.route.id??null;S.lineDir=t?.dir??OUT;$('v-lines').scrollTop=0},branch(v){S.branch=v},lineDir(v){S.lineDir=v},
+  showline(v){S.filter=v;S.tab='map';flyTo(1);paint()},
+  earlier(){S.earlier=true},speed(v){tick();S.speed=+v}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;act[b.dataset.do](b.dataset.v);draw()});
+document.addEventListener('input',e=>{if(e.target.id==='q'&&S.sheet){S.sheet.q=e.target.value;drawSheet()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){closeSheet();draw()}});
+$('shade').onclick=()=>{closeSheet();draw()};
+$('zoom').onclick=()=>{const t=focus();cam.z>1.05||!t?flyTo(1):flyTo(Math.min(5,2.7/fit()),t.running?place(t):middle(S.home))};
+{let y=null;const p=$('panel');p.addEventListener('pointerdown',e=>{y=e.target.closest('#more ul')?null:e.clientY});p.addEventListener('pointerup',e=>{if(y===null)return;const d=e.clientY-y;y=null;if(Math.abs(d)>28){S.open=d<0;skip=performance.now();draw()}});
+ let skip=0;p.addEventListener('click',e=>{if(performance.now()-skip<350){e.stopPropagation();return}},true);$('grab').onclick=()=>{S.open=!S.open;draw()}}
+
+/* ---------- run ---------- */
+const start=d=>{if(d?.S)Object.assign(S,d.S,{sheet:null});last=performance.now();tick();let asked=null;try{asked=localStorage.getItem('transit.loc')}catch{}if(!d?.S&&!asked)S.sheet={t:'loc'};draw();
+  const sized=new ResizeObserver(measure);for(const id of ['map','over','panel'])sized.observe($(id));measure();
+  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);document.fonts?.ready.then(paint);
+  setInterval(()=>{tick();draw()},1000);
+  const loop=()=>{if(S.tab==='map'&&!document.hidden){tick();moveTrains()}requestAnimationFrame(loop)};requestAnimationFrame(loop)};
+window.claude?.hot?.snapshot(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+globalThis.__t={S,tripsAt,place,flyTo,draw,act};
+}
+</script>
+</body>
+</html>
