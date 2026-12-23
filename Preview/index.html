@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Transit app preview</title>
-<meta name="claude:search" content="Tappable preview of Transit, a phone app that shows Cape Town commuter trains live on a colourful rail diagram. Pinch or drag the map, tap a train or station, browse the lines, follow a trip stop by stop, pick a pretend location to get the nearest station, and plan a trip with one or more stops along the way and choose how long to stay at each. Uses simulated trains. Also known as a train tracker, metro map or live departures app mock-up.">
+<meta name="claude:search" content="Tappable preview of Transit, a phone app that shows Cape Town commuter trains live on a colourful rail diagram. Pinch or drag the map, tap a train or station, browse the lines, follow a trip stop by stop, pick a pretend location to get the nearest station, and plan a trip with one or more stops along the way and set the times or how long to stay at each. Uses simulated trains. Also known as a train tracker, metro map or live departures app mock-up.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -140,6 +140,8 @@ li:last-child>.arr{border:0}
 .ft .way{display:flex;align-items:center;border-top:1px solid var(--rule)}.ft .way .x{width:44px;flex:none;padding:0;margin:0;display:grid;place-items:center;border:0}.ft .way .x svg{width:18px;height:18px}
 .ft .add{border-top:1px solid var(--rule);min-height:54px;gap:9px;padding-left:12px}.ft .add svg{padding:3px;border-radius:50%;background:var(--ink);color:var(--on-ink);stroke-width:2.6}
 .ft .way .tag{width:auto;min-height:32px;flex:none;padding:0 10px;margin-left:4px;border:0}.ft .way .tag.set{background:var(--ink);color:var(--on-ink)}
+.ft button{padding-block:8px}.ft .way .tag,.ft .way .x{padding-block:0}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:12px}.times label{font-size:13px;color:var(--soft)}.times input{display:block;width:100%;height:50px;margin-top:5px;padding:0 14px;border:1px solid var(--rule);border-radius:13px;background:var(--fill);font-size:18px;font-weight:600;color:var(--ink)}
 .sw{margin:0;color:var(--ink)}.h{font-size:18px;letter-spacing:-.2px}.opts{margin-top:10px;padding:0 16px}.opts .arr{min-height:66px}.bars{display:flex;gap:3px;flex:none}
 .arr .t small{display:block;font-size:12px;font-weight:400;color:var(--faint);text-align:end}.leg{margin-bottom:8px}.leg .end{font-weight:600}
 .spots{padding:0 14px}.spots .st:last-child{border:0}
@@ -217,7 +219,7 @@ function place(t){const next=t.calls[t.k].s;if(t.k<1){const p=middle(next);retur
   return{...p,a:Math.atan2(f.y-b.y,f.x-b.x)*180/Math.PI}}
 
 /* ---------- state ---------- */
-const S={tab:'map',filter:null,dir:null,home:'Claremont',follow:null,line:null,branch:null,lineDir:OUT,open:false,earlier:false,sheet:null,speed:10,elapsed:0,loc:null,from:null,to:null,more:[],stay:[],j:null};
+const S={tab:'map',filter:null,dir:null,home:'Claremont',follow:null,line:null,branch:null,lineDir:OUT,open:false,earlier:false,sheet:null,speed:10,elapsed:0,loc:null,from:null,to:null,more:[],stay:[],j:null,t0:Date.now()};
 const everyStation=[...new Set(NET.routes.flatMap(r=>r.stations))].sort((a,b)=>a.localeCompare(b));
 const serving=s=>NET.lines.filter(l=>NET.routes.some(r=>r.line===l.id&&r.stations.includes(s)));
 try{const h=localStorage.getItem('transit.home');if(everyStation.includes(h))S.home=h}catch{}
@@ -231,35 +233,60 @@ let toastTimer=0;function toast(t){$('toast').textContent=t;$('toast').classList
 
 /* ---------- trip planner: direct trains first, otherwise one change between each pair of stops ---------- */
 const CHANGE=120;
-function journeys(a,b,after=-Infinity,on=null){
-  const at=(t,s)=>t.calls.findIndex(c=>c.s===s),open=(t,i)=>i>=0&&!t.calls[i].gone&&t.calls[i].away>=after+(t.id===on?0:CHANGE),out=[];
-  let best0=Infinity;const first=after>-Infinity;/* only the soonest arrival matters after the first stretch, so skip anything later */
-  for(const t of later){const i=at(t,a);if(!open(t,i)||first&&t.calls[i].away>best0)continue;const e=at(t,b);
-    if(e>i){best0=Math.min(best0,t.calls[e].away);out.push({legs:[{t,i,e}],go:t.calls[i].away,end:t.calls[e].away});continue}
-    for(const u of later){if(u.n===t.n&&u.id===t.id)continue;const e2=at(u,b);if(e2<1||first&&u.calls[e2].away>best0)continue;let best=null;
+/* after: leave no sooner than this. by: arrive no later than this, setting off as late as possible.
+   on / next: the train being left or caught, which needs no time to change if it is the same one. */
+function journeys(a,b,{after=-Infinity,on=null,by=Infinity,next=null,floor=by-14400}={}){
+  const back=by<Infinity,first=after>-Infinity,all=soon(),at=(t,s)=>t.calls.findIndex(c=>c.s===s),out=[];
+  const open=(t,i)=>i>=0&&!t.calls[i].gone&&t.calls[i].away>=after+(t.id===on?0:CHANGE)&&(!back||t.calls[i].away>=floor);
+  const intime=(t,i)=>!back||t.calls[i].away<=by-(t.id===next?0:CHANGE);
+  let soonest=Infinity;/* after the first stretch only the soonest arrival matters, so skip anything later */
+  for(const t of all){const i=at(t,a);if(!open(t,i)||t.calls[i].away>by||first&&t.calls[i].away>soonest)continue;const e=at(t,b);
+    if(e>i){if(!intime(t,e))continue;soonest=Math.min(soonest,t.calls[e].away);out.push({legs:[{t,i,e}],go:t.calls[i].away,end:t.calls[e].away});continue}
+    for(const u of all){if(u.id===t.id)continue;const e2=at(u,b);if(e2<1||!intime(u,e2)||first&&u.calls[e2].away>soonest)continue;let best=null;
       for(let x=i+1;x<t.calls.length;x++){const y=at(u,t.calls[x].s);if(y>=0&&y<e2&&u.calls[y].away>=t.calls[x].away+CHANGE){best={legs:[{t,i,e:x},{t:u,i:y,e:e2}],go:t.calls[i].away,end:u.calls[e2].away};break}}
-      if(best){best0=Math.min(best0,best.end);out.push(best)}}}
-  out.sort((p,q)=>p.end-q.end||p.legs.length-q.legs.length||q.go-p.go);
-  const seen=new Set(),keep=[];for(const j of out){const last=j.legs.at(-1).t.id;if(seen.has(last))continue;seen.add(last);keep.push(j)}
+      if(best){soonest=Math.min(soonest,best.end);out.push(best)}}}
+  if(back&&!out.length&&floor>0)return journeys(a,b,{after,on,by,next,floor:0});
+  out.sort(back?(p,q)=>q.go-p.go||p.legs.length-q.legs.length||p.end-q.end:(p,q)=>p.end-q.end||p.legs.length-q.legs.length||q.go-p.go);
+  const seen=new Set(),keep=[];for(const j of out){const id=j.legs.at(back?0:-1).t.id;if(seen.has(id))continue;seen.add(id);keep.push(j)}
   return keep.slice(0,4)}
 const MOST=5,dests=()=>S.to?[S.to,...S.more]:[],STAYS=[0,15,30,60,120,180];
-const stayAt=i=>i<S.more.length?S.stay[i]??0:0;
-/* Several stops: from each one, wait as long as the rider wants to stay, then take the train that reaches the next stop soonest. */
-function itineraries(){const [b,...more]=dests(),a=S.from??S.home,js=[],first=journeys(a,b);let stuck=[a,b];
-  for(const j of first){const legs=[...j.legs];let end=j.end,here=b,ok=true;
-    for(const [i,s] of more.entries()){const wait=stayAt(i)*60,next=(wait?journeys(here,s,end+wait-CHANGE):journeys(here,s,end,legs.at(-1).t.id))[0];if(!next){stuck=[here,s];ok=false;break}legs.push(...next.legs);end=next.end;here=s}
-    if(ok&&!js.some(o=>mins(o.go)===mins(j.go)&&mins(o.end)===mins(end)))js.push({legs,go:j.go,end})}
-  return{js,stuck}}
+/* Time at a stop is either a number of minutes or set times, {from,to}. */
+const win=i=>i<S.more.length&&S.stay[i]?.from?S.stay[i]:null,stayAt=i=>i<S.more.length&&!win(i)?S.stay[i]??0:0,timed=()=>S.more.some((_,i)=>win(i));
+/* The sample clock starts at the phone's time and runs at the sample speed. */
+const clock=()=>S.t0+S.elapsed*1000,left=ms=>(ms-clock())/1000,hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},clk=away=>hhmm(clock()+away*1000);
+const onDay=away=>{const d=new Date(clock()+away*1000);return d.toDateString()===new Date(clock()).toDateString()?'':' on '+d.toLocaleDateString('en',{weekday:'long'})};
+const spell=i=>{const w=win(i);return w?hhmm(w.from)+' to '+hhmm(w.to):stayAt(i)?eta(stayAt(i)*60):''};
+/* Works backwards from the first stop with set times, so the rider sets off as late as possible. */
+function backwards(T,pts){const by=left(win(T).from);if(by<=0)return[];
+  return journeys(pts[T],pts[T+1],{by:by+CHANGE}).flatMap(j=>{let legs=j.legs,go=j.go;
+    for(let i=T-1;i>=0;i--){const wait=stayAt(i)*60,p=journeys(pts[i],pts[i+1],wait?{by:go-wait+CHANGE}:{by:go,next:legs[0].t.id})[0];if(!p)return[];legs=[...p.legs,...legs];go=p.go}
+    return[{legs,go,end:j.end}]})}
+/* From the k-th stop on: wait until the rider wants to leave, then take the train that reaches the next stop soonest. */
+function forwards({legs,end},k,pts){const late=[];
+  for(;;k++){const w=win(k-1),wait=stayAt(k-1)*60;
+    if(w){if(end>=left(w.to))return{missed:k-1,end};const over=end-left(w.from);if(over>=60)late.push([k-1,over])}
+    if(k===pts.length-1)return{legs,end,late};
+    const next=journeys(pts[k],pts[k+1],w?{after:Math.max(end,left(w.to)-CHANGE)}:wait?{after:end+wait-CHANGE}:{after:end,on:legs.at(-1).t.id})[0];
+    if(!next)return{stuck:[pts[k],pts[k+1]]};legs=[...legs,...next.legs];end=next.end}}
+function itineraries(){const pts=[S.from??S.home,...dests()],T=S.more.findIndex((_,i)=>win(i)),js=[];let why=null,k=T+1,heads=T<0?[]:backwards(T,pts);
+  if(!heads.length){heads=journeys(pts[0],pts[1]);k=1}
+  for(const h of heads){const f=forwards(h,k,pts);if(!f.legs){why??=f;continue}if(!js.some(o=>mins(o.go)===mins(h.go)&&mins(o.end)===mins(f.end)))js.push({...f,go:h.go})}
+  return{js,why:why??{stuck:pts.slice(0,2)}}}
+const noWay=w=>w.stuck?`None of the simulated trains can get from ${esc(w.stuck[0])} to ${esc(w.stuck[1])} soon. Try another station.`:`You can't get to ${esc(dests()[w.missed])} before ${hhmm(win(w.missed).to)}. The first train there arrives at ${clk(w.end)}${onDay(w.end)}, so choose later times.`;
 /* For each leg: the number of the stop it ends at, or 0 if it only ends in a change of trains. */
 const reaches=j=>{const ds=dests();let n=0;return j.legs.map(l=>l.t.calls[l.e].s===ds[n]?++n:0)};
 const changes=j=>{const n=reaches(j).filter(r=>!r).length;return n?n+(n===1?' change':' changes'):'no changes'};
 /* A finished train drops out of the list, but the plan still needs it. */
 function tripById(id){const [n,run]=id.split('-').map(Number),p=plans.find(p=>p.t.n===n);return p&&makeTrip(p,run,p.start+S.elapsed-run*(p.len+TURN),(performance.now()-born)/1000)}
 const jid=j=>j.legs.map(l=>l.t.id+'/'+l.i+'/'+l.e).join('|');
-function chosen(){if(!S.j)return null;const legs=S.j.split('|').map(p=>{const [id,i,e]=p.split('/');return{t:later.find(t=>t.id===id)??tripById(id),i:+i,e:+e}});
+function chosen(){if(!S.j)return null;const legs=S.j.split('|').map(p=>{const [id,i,e]=p.split('/');return{t:tripById(id),i:+i,e:+e}});
   if(legs.some(l=>!l.t))return null;return{legs,go:legs[0].t.calls[legs[0].i].away,end:legs.at(-1).t.calls[legs.at(-1).e].away}}
-const born=performance.now();let last=born,trips=[],later=[];
-function tick(){const now=performance.now();S.elapsed+=(now-last)/1000*S.speed;last=now;trips=tripsAt(S.elapsed,(now-born)/1000);later=S.to?tripsAt(S.elapsed,(now-born)/1000,5+3*S.more.length+Math.ceil(S.more.reduce((n,_,i)=>n+stayAt(i),0)/35)):[]}
+const born=performance.now();let last=born,trips=[],later=null;
+function tick(){const now=performance.now();S.elapsed+=(now-last)/1000*S.speed;last=now;trips=tripsAt(S.elapsed,(now-born)/1000);later=null}
+/* Trips far enough ahead to plan with, worked out only when the planner needs them. */
+function soon(){if(later)return later;const m=S.more.length,far=S.more.reduce((n,_,i)=>win(i)?Math.max(n,left(win(i).to)):n+stayAt(i)*60,0);
+  return later=plans.flatMap(p=>{const half=p.len+TURN,total=p.start+S.elapsed,run=Math.floor(total/half);
+    return Array.from({length:Math.max(5+3*m,m&&Math.ceil((far+(m+1)*14400)/half)+1)},(_,i)=>run+i).map(n=>makeTrip(p,n,total-n*half,(last-born)/1000))})}
 const focus=()=>trips.find(t=>t.id===S.follow)??arrivalsAt(S.home,S.dir)[0]?.t;
 const target=t=>t.calls.find(c=>c.s===S.home&&!c.gone)??t.calls[t.k];
 
@@ -310,17 +337,17 @@ function drawLines(){
   put('v-lines',`<div><h1>Lines</h1><p class="sub" style="font-size:14px;margin-top:6px">${count(trips.filter(t=>t.running).length)} running in this sample</p></div>${t?`<button type="button" class="hero" data-do="tab" data-v="trip"><span><strong>${S.follow?'Your train':'Your next train'}</strong><span class="row sub"><span class="pill" style="background:${col(t.line)}"></span>${esc(line(t.line).name)} to ${esc(g.s)}</span></span><span class="big">${big(g.away)}</span></button>`:''}<div class="card">${NET.lines.map(l=>`<button type="button" class="line" data-do="line" data-v="${l.id}"><span class="bar" style="background:${col(l.id)}"></span><span><strong>${esc(l.name)}</strong><span class="sub">${esc(l.summary)}</span></span><span class="end">${count(trips.filter(t=>t.line===l.id&&t.running).length)}${icon('next')}</span></button>`).join('')}</div>`)}
 
 function drawPlanner(){const a=S.from??S.home,b=S.to,ds=dests(),goal=ds.at(-1),many=ds.length>1;
-  const box=`<div class="card plan"><div class="ft"><button type="button" data-do="pickfor" data-v="from"><i class="o"></i><span><small>From${!S.from&&S.loc?.s?' · nearest to you':''}</small><strong>${esc(a)}</strong></span></button>${ds.map((s,i)=>`<div class="way"><button type="button" data-do="pickfor" data-v="${i}"><i class="o ${s===goal&&i===ds.length-1?'e':''}"></i><span><small>${!many?'Where to?':i===ds.length-1?'Last stop':'Stop '+(i+1)}</small><strong>${esc(s)}</strong></span></button>${i<ds.length-1?`<button type="button" class="tag ${stayAt(i)?'set':''}" data-do="stay" data-v="${i}" aria-label="Time at ${esc(s)}: ${stayAt(i)?eta(stayAt(i)*60):'not set'}">${stayAt(i)?'Stay '+eta(stayAt(i)*60):'Set stay'}</button>`:''}${many?`<button type="button" class="x" data-do="drop" data-v="${i}" aria-label="Remove ${esc(s)}">${icon('x')}</button>`:''}</div>`).join('')||'<button type="button" data-do="pickfor" data-v="to"><i class="o e"></i><span><small>Where to?</small><strong class="faint">Choose a station</strong></span></button>'}${b&&ds.length<MOST?`<button type="button" class="add" data-do="pickfor" data-v="add">${icon('plus')}<strong>Add a stop</strong></button>`:''}</div>${b?`<button type="button" class="x sw" data-do="swap" aria-label="Reverse the trip">${icon('swap')}</button>`:''}</div>`;
+  const box=`<div class="card plan"><div class="ft"><button type="button" data-do="pickfor" data-v="from"><i class="o"></i><span><small>From${!S.from&&S.loc?.s?' · nearest to you':''}</small><strong>${esc(a)}</strong></span></button>${ds.map((s,i)=>`<div class="way"><button type="button" data-do="pickfor" data-v="${i}"><i class="o ${s===goal&&i===ds.length-1?'e':''}"></i><span><small>${!many?'Where to?':i===ds.length-1?'Last stop':'Stop '+(i+1)}</small><strong>${esc(s)}</strong></span></button>${i<ds.length-1?`<button type="button" class="tag ${spell(i)?'set':''}" data-do="stay" data-v="${i}" aria-label="Time at ${esc(s)}: ${spell(i)||'not set'}">${win(i)?spell(i).replace(' to ','–'):stayAt(i)?'Stay '+spell(i):'Set time'}</button>`:''}${many?`<button type="button" class="x" data-do="drop" data-v="${i}" aria-label="Remove ${esc(s)}">${icon('x')}</button>`:''}</div>`).join('')||'<button type="button" data-do="pickfor" data-v="to"><i class="o e"></i><span><small>Where to?</small><strong class="faint">Choose a station</strong></span></button>'}${b&&ds.length<MOST?`<button type="button" class="add" data-do="pickfor" data-v="add">${icon('plus')}<strong>Add a stop</strong></button>`:''}</div>${b?`<button type="button" class="x sw" data-do="swap" aria-label="Reverse the trip">${icon('swap')}</button>`:''}</div>`;
   if(!b)return{box};
-  const j=chosen();
-  if(j){const hit=reaches(j),cards=j.legs.map((l,n)=>{const last=n===j.legs.length-1,c=l.t.calls,k=l.t.k,done=!last&&c[l.e].away<=0,run=l.t.running&&k>l.i&&k<=l.e&&!done,stay=(m)=>j.legs[m]?.t.id===l.t.id;
-      return `<div><p class="row leg"><span class="pill" style="background:${col(l.t.line)}"></span><strong>Train ${l.t.n} to ${esc(l.t.dest)}</strong>${l.t.running?`<span class="end sub ${l.t.late?'late':'ok'}">${late(l.t)}</span>`:'<span class="end sub">Timetable</span>'}</p><ol class="card stops" style="--c:${col(l.t.line)};--pale:color-mix(in srgb,${col(l.t.line)} 38%,var(--card))">${c.slice(l.i,l.e+1).map((q,o)=>{const i=l.i+o,on=i===l.i,off=i===l.e,past=q.gone||done,note=on?(stay(n-1)?'Stay on this train':'Get on here'):off?(!hit[n]?'Change trains here':last?'Get off here':`Stop ${hit[n]}, ${stay(n+1)?'stay on the train':'get off here'}${stayAt(hit[n]-1)?`. Next train ${eta(j.legs[n+1].t.calls[j.legs[n+1].i].away-q.away)} later`:''}`):'';
-        return (run&&i===k?`<li class="cab"><button type="button" data-do="station" data-v="${esc(q.s)}"><span class="r"><span>${icon('trip')}</span></span>Train ${l.t.n} is here</button></li>`:'')+`<li class="${on?'a':''} ${off?'z':''} ${past?'gone':''} ${note?'home':''}"><button type="button" data-do="station" data-v="${esc(q.s)}"><span class="r"></span><span class="n">${esc(q.s)}${note?`<small>${note}</small>`:''}</span><span class="t">${off&&done?'Arrived':past?'Departed':eta(q.away)}</span></button></li>`}).join('')}</ol></div>`}).join('');
-    return{box,body:`<button type="button" class="back" data-do="journey" data-v="">${icon('back')}All options</button><div><h1 style="font-size:28px">${j.end<=0?'You have arrived':`${many?'Reach':'Get off at'} ${esc(goal)} ${mins(j.end)?'in '+eta(j.end):'now'}`}</h1><p class="sub" style="margin-top:8px">${many?`Via ${ds.slice(0,-1).map((s,i)=>esc(s)+(stayAt(i)?` (${eta(stayAt(i)*60)})`:'')).join(', ')}, with ${changes(j)}`:j.legs.length>1?`One change, at ${esc(j.legs[0].t.calls[j.legs[0].e].s)}`:'Direct, no changes'}</p></div>${cards}`}}
-  const twice=[a,...ds].find((s,i,l)=>s===l[i+1]),{js,stuck}=twice?{js:[]}:itineraries();
-  return{box,body:twice?`<p class="sub">${many?esc(twice)+' is in your trip twice in a row. Change or remove one of them.':'You are already there. Choose a different station.'}</p>`:js.length?`<div><h2 class="h">Ways to get there</h2><ul class="card opts">${js.map(j=>`<li><button type="button" class="arr" data-do="journey" data-v="${jid(j)}"><span class="bars">${j.legs.map(l=>`<span class="bar" style="background:${col(l.t.line)}"></span>`).join('')}</span><span><strong>Leaves ${j.go<30?'now':'in '+eta(j.go)}</strong><span class="sub">${many?changes(j):j.legs.length>1?'Change at '+esc(j.legs[0].t.calls[j.legs[0].e].s):'Direct on train '+j.legs[0].t.n}, ${eta(j.end-Math.max(0,j.go))} trip</span></span><span class="t">${eta(j.end)}<small>arrives</small></span></button></li>`).join('')}</ul></div>`:`<p class="sub">None of the simulated trains can get from ${esc(stuck[0])} to ${esc(stuck[1])} soon. Try another station.</p>`}}
+  const j=chosen(),fixed=timed();
+  if(j){const hit=reaches(j),over=ds.map((_,i)=>{const n=hit.indexOf(i+1);return win(i)&&n>=0?j.legs[n].t.calls[j.legs[n].e].away-left(win(i).from):0}),cards=j.legs.map((l,n)=>{const last=n===j.legs.length-1,c=l.t.calls,k=l.t.k,done=!last&&c[l.e].away<=0,run=l.t.running&&k>l.i&&k<=l.e&&!done,stay=(m)=>j.legs[m]?.t.id===l.t.id;
+      return `<div><p class="row leg"><span class="pill" style="background:${col(l.t.line)}"></span><strong>Train ${l.t.n} to ${esc(l.t.dest)}</strong>${l.t.running?`<span class="end sub ${l.t.late?'late':'ok'}">${late(l.t)}</span>`:'<span class="end sub">Timetable</span>'}</p><ol class="card stops" style="--c:${col(l.t.line)};--pale:color-mix(in srgb,${col(l.t.line)} 38%,var(--card))">${c.slice(l.i,l.e+1).map((q,o)=>{const i=l.i+o,on=i===l.i,off=i===l.e,past=q.gone||done,note=on?(stay(n-1)?'Stay on this train':'Get on here'):off?(!hit[n]?'Change trains here':last?'Get off here':`Stop ${hit[n]}, ${stay(n+1)?'stay on the train':'get off here'}${spell(hit[n]-1)?(g=>`. Next train ${fixed?'at '+clk(g.away):eta(g.away-q.away)+' later'}`)(j.legs[n+1].t.calls[j.legs[n+1].i]):''}`):'';
+        return (run&&i===k?`<li class="cab"><button type="button" data-do="station" data-v="${esc(q.s)}"><span class="r"><span>${icon('trip')}</span></span>Train ${l.t.n} is here</button></li>`:'')+`<li class="${on?'a':''} ${off?'z':''} ${past?'gone':''} ${note?'home':''}"><button type="button" data-do="station" data-v="${esc(q.s)}"><span class="r"></span><span class="n">${esc(q.s)}${note?`<small>${note}</small>`:''}</span><span class="t">${off&&done?'Arrived':past?'Departed':fixed&&q.away>0?clk(q.away):eta(q.away)}</span></button></li>`}).join('')}</ol></div>`}).join('');
+    return{box,body:`<button type="button" class="back" data-do="journey" data-v="">${icon('back')}All options</button><div><h1 style="font-size:28px">${j.end<=0?'You have arrived':`${many?'Reach':'Get off at'} ${esc(goal)} ${!mins(j.end)?'now':fixed?'at '+clk(j.end)+onDay(j.end):'in '+eta(j.end)}`}</h1><p class="sub" style="margin-top:8px">${many?`Via ${ds.slice(0,-1).map((s,i)=>esc(s)+(spell(i)?` (${spell(i)})`:'')).join(', ')}, with ${changes(j)}`:j.legs.length>1?`One change, at ${esc(j.legs[0].t.calls[j.legs[0].e].s)}`:'Direct, no changes'}</p>${over.map((o,i)=>o>=60?`<p class="sub late" style="margin-top:4px">You reach ${esc(ds[i])} ${eta(o)} after ${hhmm(win(i).from)}</p>`:'').join('')}</div>${cards}`}}
+  const twice=[a,...ds].find((s,i,l)=>s===l[i+1]),{js,why}=twice?{js:[]}:itineraries();
+  return{box,body:twice?`<p class="sub">${many?esc(twice)+' is in your trip twice in a row. Change or remove one of them.':'You are already there. Choose a different station.'}</p>`:js.length?`<div><h2 class="h">Ways to get there</h2><ul class="card opts">${js.map(j=>`<li><button type="button" class="arr" data-do="journey" data-v="${jid(j)}"><span class="bars">${j.legs.map(l=>`<span class="bar" style="background:${col(l.t.line)}"></span>`).join('')}</span><span><strong>Leaves ${j.go<30?'now':fixed?clk(j.go)+onDay(j.go):'in '+eta(j.go)}</strong><span class="sub">${many?changes(j):j.legs.length>1?'Change at '+esc(j.legs[0].t.calls[j.legs[0].e].s):'Direct on train '+j.legs[0].t.n}, ${eta(j.end-Math.max(0,j.go))} trip</span>${j.late.map(([i,o])=>`<span class="sub late" style="display:block">${esc(ds[i])} ${eta(o)} late</span>`).join('')}</span><span class="t">${fixed?clk(j.end):eta(j.end)}<small>arrives</small></span></button></li>`).join('')}</ul></div>`:`<p class="sub">${noWay(why)}</p>`}}
 
-function drawTrip(){const t=focus(),pl=drawPlanner(),head=`<h1>Trip</h1>${pl.box}`;if(pl.body)return put('v-trip',head+pl.body);const back=head;
+function drawTrip(){const t=focus(),pl=drawPlanner(),head=`<div class="row"><h1>Trip</h1><button type="button" class="tag end" data-do="sample">Sample time ${clk(0)}</button></div>${pl.box}`;if(pl.body)return put('v-trip',head+pl.body);const back=head;
   if(!t)return put('v-trip',`${back}<div class="empty">${icon('trip')}<h2>No train to follow</h2><p class="sub">When a train is heading for ${esc(S.home)}, it shows up here.</p></div>`);
   const k=Math.max(0,t.k-1),from=S.earlier?0:k,shown=t.calls.slice(from),running=t.running&&t.k>0;
   const rows=(from?`<li class="earlier"><button type="button" data-do="earlier"><span class="r"></span>Show ${from} earlier ${from===1?'stop':'stops'}</button></li>`:'')+shown.map((c,j)=>{const i=from+j,here=running&&c.away<=0&&!c.gone;
@@ -334,7 +361,7 @@ function drawSheet(){const k=S.sheet;$('phone').classList.toggle('modal',!!k);if
     put('sheet',`${head(k.f==='from'?'Where are you starting?':k.f==='add'?'Add a stop':k.f?'Where are you going?':'Choose your stop')}<div style="padding:0 var(--side) 8px"><input id="q" type="search" placeholder="Search ${everyStation.length} stations" aria-label="Search stations" autocomplete="off"></div><div class="scroll" style="gap:0">${hit.map(s=>`<button type="button" class="st" data-do="${!k.f?'home':k.f==='from'?'from':'dest'}" data-v="${esc(s)}">${esc(s)}<span class="dots">${serving(s).map(l=>`<span class="dot" style="background:${col(l.id)}"></span>`).join('')}</span>${s===(k.f==='from'?S.from??S.home:k.f?dests()[k.f]:S.home)?icon('tick'):''}</button>`).join('')||`<p class="sub" style="padding:20px 0">No station matches “${esc(k.q)}”.</p>`}</div>`)}
   else if(k.t==='station'){const list=arrivalsAt(k.s);
     put('sheet',`${head(esc(k.s))}<div class="scroll"><p class="row sub" style="flex-wrap:wrap;gap:6px 14px">${serving(k.s).map(l=>`<span class="row"><span class="dot" style="background:${col(l.id)}"></span>${esc(l.name)}</span>`).join('')}</p><ul>${list.slice(0,4).map(arrRow).join('')||'<li class="sub" style="padding:14px 0">No trains on the way here.</li>'}</ul>${k.s===S.home?'<p class="sub">This is your stop.</p>':`<button type="button" class="wide" data-do="home" data-v="${esc(k.s)}">Make this my stop</button>`}</div>`)}
-  else if(k.t==='stay')put('sheet',`${head('How long at '+esc(dests()[k.i])+'?')}<div class="scroll" style="gap:0">${STAYS.map(m=>`<button type="button" class="st" data-do="setstay" data-v="${m}">${m?'At least '+eta(m*60):'Just passing through'}<span class="dots"></span>${m===stayAt(k.i)?icon('tick'):''}</button>`).join('')}</div>`);
+  else if(k.t==='stay')put('sheet',`${head('Time at '+esc(dests()[k.i]))}<div class="scroll"><div class="times"><label>From<input type="time" id="tf"></label><label>Until<input type="time" id="tu"></label></div><p class="sub late" role="alert"${k.err?'':' hidden'}>${k.err??''}</p><button type="button" class="wide" data-do="settimes">Set these times</button><p class="sub">You get there by the first time and leave after the second. The sample clock says ${clk(0)}${S.speed>1?` and runs ${S.speed}× faster than real life`:''}.</p><div><strong>Or choose how long to stay</strong>${STAYS.map(m=>`<button type="button" class="st" data-do="setstay" data-v="${m}">${m?'At least '+eta(m*60):'Just passing through'}<span class="dots"></span>${!win(k.i)&&m===stayAt(k.i)?icon('tick'):''}</button>`).join('')}</div></div>`);
   else if(k.t==='loc')put('sheet',`${head('Use your location?')}<div class="scroll"><p class="sub" style="font-size:15px">The app sets your stop to the nearest station by itself. This preview can't read your real location, so choose where to pretend you are.</p><div class="card spots">${SPOTS.map((p,i)=>`<button type="button" class="st" data-do="locate" data-v="${i}">${icon('here')}${p[0]}${i===4?'<span class="end sub">too far away</span>':''}</button>`).join('')}</div><button type="button" class="quietbtn" style="justify-content:center" data-do="deny">Don't allow</button></div>`);
   else put('sheet',`${head('Sample data')}<div class="scroll"><p class="sub" style="font-size:15px">These 11 trains are simulated. No tracking boxes are on real trains yet, so please don't plan a journey with this.</p><strong>Sample speed</strong><div class="seg" role="group" aria-label="Sample speed">${[[1,'Real time'],[10,'10×'],[60,'60×']].map(([v,l])=>`<button type="button" data-do="speed" data-v="${v}" aria-pressed="${S.speed===v}">${l}</button>`).join('')}</div><button type="button" class="quietbtn" data-do="asklocation">${icon('here')}${S.loc?'Pretend location: '+esc(S.loc.name):'Pretend location: off'}</button><p class="sub faint">Station locations © OpenStreetMap contributors</p></div>`)}
 
@@ -429,9 +456,12 @@ const act={
   picker(){S.sheet={t:'picker',q:''};cache.sheet=null;setTimeout(()=>{const q=$('q');if(q){q.value='';if(matchMedia('(hover:hover)').matches)q.focus()}},60)},
   pickfor(v){act.picker();S.sheet.f=v},
   from(v){S.from=v;S.j=null;closeSheet()},dest(v){const f=S.sheet.f,l=dests();l[f==='add'?l.length:f==='to'?0:+f]=v;[S.to,...S.more]=l;S.j=null;tick();closeSheet();$('v-trip').scrollTop=0},
-  stay(v){S.sheet={t:'stay',i:+v}},setstay(v){S.stay[S.sheet.i]=+v;S.j=null;tick();closeSheet()},
+  stay(v){S.sheet={t:'stay',i:+v};drawSheet();const w=win(+v),q=9e5,f=w?.from??Math.ceil(clock()/q)*q+36e5;$('tf').value=hhmm(f);$('tu').value=hhmm(w?.to??f+36e5)},
+  settimes(){const f=$('tf').value,u=$('tu').value,k=S.sheet;if(!f||!u)return k.err='Choose both times.';if(u<=f)return k.err='The second time needs to be later than the first.';
+    const at=(s,add)=>{const d=new Date(clock()),[h,m]=s.split(':');d.setHours(+h,+m,0,0);d.setDate(d.getDate()+add);return +d},add=at(u,0)<=clock()?1:0;
+    S.stay[k.i]={from:at(f,add),to:at(u,add)};S.j=null;tick();closeSheet();$('v-trip').scrollTop=0},setstay(v){S.stay[S.sheet.i]=+v;S.j=null;tick();closeSheet()},
   drop(v){const l=dests();S.stay.splice(+v,1);l.splice(+v,1);S.stay.length=Math.min(S.stay.length,Math.max(0,l.length-1));[S.to,...S.more]=l;S.j=null;tick()},
-  swap(){S.stay=S.more.map((_,i)=>stayAt(i)).reverse();[S.from,S.to,...S.more]=[S.from??S.home,...dests()].reverse();S.j=null;tick()},
+  swap(){S.stay=S.more.map((_,i)=>S.stay[i]??0).reverse();[S.from,S.to,...S.more]=[S.from??S.home,...dests()].reverse();S.j=null;tick()},
   journey(v){S.j=v||null;$('v-trip').scrollTop=0;if(v){S.follow=v.split('/')[0];paint()}},
   asklocation(){S.sheet={t:'loc'}},deny(){S.loc=null;closeSheet();keep('transit.loc','off')},
   locate(v){const p=SPOTS[v],n=nearest(p[1],p[2]);closeSheet();keep('transit.loc',v);S.from=null;S.j=null;
@@ -451,7 +481,7 @@ $('zoom').onclick=()=>{const t=focus();cam.z>1.05||!t?flyTo(1):flyTo(Math.min(5,
  let skip=0;p.addEventListener('click',e=>{if(performance.now()-skip<350){e.stopPropagation();return}},true);$('grab').onclick=()=>{S.open=!S.open;draw()}}
 
 /* ---------- run ---------- */
-const start=d=>{if(d?.S)Object.assign(S,d.S,{sheet:null});last=performance.now();tick();let asked=null;try{asked=localStorage.getItem('transit.loc')}catch{}if(!d?.S&&!asked)S.sheet={t:'loc'};draw();
+const start=d=>{if(d?.S){Object.assign(S,d.S,{sheet:null});if(!d.S.t0)S.t0=Date.now()-S.elapsed*1000}last=performance.now();tick();let asked=null;try{asked=localStorage.getItem('transit.loc')}catch{}if(!d?.S&&!asked)S.sheet={t:'loc'};draw();
   const sized=new ResizeObserver(measure);for(const id of ['map','over','panel'])sized.observe($(id));measure();
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);document.fonts?.ready.then(paint);
   setInterval(()=>{tick();draw()},1000);
