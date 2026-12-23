@@ -18,8 +18,7 @@ Transit is a train tracking app for iPhone, built with SwiftUI for Cape Town's c
 | iPhone app with simulated trains | Built, and running on an iPhone |
 | Nearest station from the phone's location | In progress |
 | Trip planner | Planned |
-| Database | Designed, tables not created yet |
-| Server | Not started |
+| Server and database | Being designed |
 | Tracking box on the train | Planned |
 
 ## Run it on your iPhone
@@ -123,31 +122,6 @@ The Trip tab will get a "where to" section. The starting station comes from your
 - The server stores the positions and the timetable. It starts a trip at its scheduled time and ends it, so the box never has to know which trip it's on.
 - The line and direction belong to the trip and are stored separately from the position reports.
 
-## Database design
-
-Nine tables:
-
-| Table | One row is |
-|---|---|
-| Line | one service line, such as Cape Town to Simon's Town |
-| Station | one station, with its coordinates and a radius |
-| Line stop | one station's place in the order on one line |
-| Train | one train, and the line it runs on |
-| Box | one tracking box, fixed to one train |
-| Schedule | one timetabled run: train, direction, departure time and days |
-| Schedule stop | the time a run is due at one station |
-| Trip | one actual journey, opened and closed by the server |
-| Position report | one message from a box |
-
-Rules the server follows:
-
-- It opens a trip at the scheduled time and closes it when the train is inside the end station's radius.
-- It also closes a trip if the box goes quiet for about ten minutes, so the app never shows a ghost train.
-- Each position report keeps two times: when the GPS took the reading and when the server received it.
-- The same box can't have two reports with the same recorded time, so a resent message isn't stored twice.
-
-Still to decide: whether a train always stays on one line. If it can switch during the day, the line moves from Train to Schedule.
-
 ## Connecting a server later
 
 The app never connects to the database itself, because a password inside an app can be extracted. The box and the app both talk to the server, and only the server talks to the database.
@@ -158,7 +132,7 @@ The screens only know about `TrainFeed`, a protocol in `Data/TrainFeed.swift`. `
 1. Write a `ServerFeed` that downloads trips and returns them as `Trip` values.
 2. In `App/TransitApp.swift`, change `AppModel()` to `AppModel(feed: ServerFeed())`.
 
-`Trip` follows the database diagram: a trip belongs to a train and a route, has a direction, and is either running or still on the timetable. The server needs to work out which two stations a train is between from its GPS position, so the Station table needs coordinates.
+A trip belongs to a train and a route, has a direction, and is either running or still on the timetable. The server needs to work out which two stations a train is between from its GPS position, so it needs every station's coordinates.
 
 Route IDs and station names from the server must match `Data/RailNetwork.swift` exactly, such as `simons-town` and `Simon's Town`.
 
@@ -168,5 +142,5 @@ Route IDs and station names from the server must match `Data/RailNetwork.swift` 
 
 The order of stations follows the rail operations map, with two things to know:
 
-- The project's `routes.json` leaves out Pinelands to Langa, and joins Kentemade to Mutual where the map joins it to Ysterplaat. Fix both before loading it into the database.
+- The project's `routes.json` leaves out Pinelands to Langa, and joins Kentemade to Mutual where the map joins it to Ysterplaat. Fix both before using that file.
 - The Bellville via Sarepta service is assumed to leave the city via Pinelands. This hasn't been confirmed.
