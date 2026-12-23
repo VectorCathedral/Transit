@@ -1,0 +1,880 @@
+{
+  "_note": "Latitude/longitude in WGS84. accuracy: good, approximate, or missing. Contains OpenStreetMap data, © OpenStreetMap contributors (ODbL).",
+  "stations": [
+    {
+      "name": "Abbotsdale",
+      "lat": -33.49282,
+      "lon": 18.68177,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Akasiapark",
+      "lat": -33.894831,
+      "lon": 18.528667,
+      "accuracy": "good",
+      "source": "NextTrain"
+    },
+    {
+      "name": "Artois",
+      "lat": null,
+      "lon": null,
+      "accuracy": "missing",
+      "source": null
+    },
+    {
+      "name": "Athlone",
+      "lat": -33.96272,
+      "lon": 18.501726,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Avondale",
+      "lat": -33.897808,
+      "lon": 18.593148,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Belhar",
+      "lat": -33.939523,
+      "lon": 18.609197,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Bellville",
+      "lat": -33.90623,
+      "lon": 18.627398,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Blackheath",
+      "lat": -33.964319,
+      "lon": 18.701293,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Bonteheuwel",
+      "lat": -33.941934,
+      "lon": 18.550208,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Botha",
+      "lat": null,
+      "lon": null,
+      "accuracy": "missing",
+      "source": null
+    },
+    {
+      "name": "Brackenfell",
+      "lat": -33.880887,
+      "lon": 18.688633,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Bree River",
+      "lat": -33.524244,
+      "lon": 19.208305,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Cape Town",
+      "lat": -33.922135,
+      "lon": 18.425475,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Century City",
+      "lat": -33.901326,
+      "lon": 18.51152,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Chavonnes",
+      "lat": null,
+      "lon": null,
+      "accuracy": "missing",
+      "source": null
+    },
+    {
+      "name": "Chris Hani",
+      "lat": -34.054849,
+      "lon": 18.710043,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Claremont",
+      "lat": -33.981709,
+      "lon": 18.467125,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Crawford",
+      "lat": -33.976428,
+      "lon": 18.50136,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Dal Josafat",
+      "lat": -33.706561,
+      "lon": 18.98034,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "De Grendel",
+      "lat": -33.893479,
+      "lon": 18.578739,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Diep River",
+      "lat": -34.035423,
+      "lon": 18.467021,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Du Toit",
+      "lat": -33.923828,
+      "lon": 18.854181,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Eerste River",
+      "lat": -34.000479,
+      "lon": 18.730757,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Eikenfontein",
+      "lat": -33.857088,
+      "lon": 18.711334,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Elsies River",
+      "lat": -33.910518,
+      "lon": 18.569109,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Esplanade",
+      "lat": -33.923687,
+      "lon": 18.445823,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "False Bay",
+      "lat": -34.102438,
+      "lon": 18.468772,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Faure",
+      "lat": -34.026346,
+      "lon": 18.747547,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Firgrove",
+      "lat": -34.055587,
+      "lon": 18.792682,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Fisantekraal",
+      "lat": -33.785193,
+      "lon": 18.71158,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Fish Hoek",
+      "lat": -34.137128,
+      "lon": 18.432533,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Glencairn",
+      "lat": -34.163458,
+      "lon": 18.432047,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Goodwood",
+      "lat": -33.914507,
+      "lon": 18.547472,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Gouda",
+      "lat": -33.301513,
+      "lon": 19.04164,
+      "accuracy": "good",
+      "source": "OpenStreetMap"
+    },
+    {
+      "name": "Goudini Road",
+      "lat": null,
+      "lon": null,
+      "accuracy": "missing",
+      "source": null
+    },
+    {
+      "name": "Harfield Road",
+      "lat": -33.988453,
+      "lon": 18.471247,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Hazendal",
+      "lat": -33.95319,
+      "lon": 18.502489,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Heathfield",
+      "lat": -34.045966,
+      "lon": 18.465538,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Heideveld",
+      "lat": -33.969939,
+      "lon": 18.561795,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Hermon",
+      "lat": -33.437996,
+      "lon": 18.968482,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Huguenot",
+      "lat": -33.729304,
+      "lon": 18.976682,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Kalbaskraal",
+      "lat": -33.572537,
+      "lon": 18.647651,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Kalk Bay",
+      "lat": -34.126259,
+      "lon": 18.450067,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Kapteinsklip",
+      "lat": -34.067035,
+      "lon": 18.620761,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Kenilworth",
+      "lat": -33.995298,
+      "lon": 18.473,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Kentemade",
+      "lat": -33.913081,
+      "lon": 18.497766,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Khayelitsha",
+      "lat": -34.048006,
+      "lon": 18.670767,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Klapmuts",
+      "lat": -33.806618,
+      "lon": 18.868684,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Klipheuwel",
+      "lat": -33.699253,
+      "lon": 18.70069,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Koeberg Road",
+      "lat": -33.92566,
+      "lon": 18.478854,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Koelenhof",
+      "lat": -33.87395,
+      "lon": 18.81957,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Kraaifontein",
+      "lat": -33.847105,
+      "lon": 18.723984,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Kuils River",
+      "lat": -33.933644,
+      "lon": 18.677566,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Kuyasa",
+      "lat": -34.054968,
+      "lon": 18.693433,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Lakeside",
+      "lat": -34.088462,
+      "lon": 18.462474,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Langa",
+      "lat": -33.939025,
+      "lon": 18.529981,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Lansdowne",
+      "lat": -33.987592,
+      "lon": 18.50393,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Lavistown",
+      "lat": -33.943431,
+      "lon": 18.583967,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Lentegeur",
+      "lat": -34.034396,
+      "lon": 18.6114,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Lynedoch",
+      "lat": -33.98133,
+      "lon": 18.77125,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "M'bekweni",
+      "lat": -33.674584,
+      "lon": 18.985489,
+      "accuracy": "good",
+      "source": "NextTrain"
+    },
+    {
+      "name": "Maitland",
+      "lat": -33.924698,
+      "lon": 18.487046,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Malan",
+      "lat": -33.57989,
+      "lon": 18.98289,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Malmesbury",
+      "lat": -33.467954,
+      "lon": 18.722366,
+      "accuracy": "good",
+      "source": "NextTrain"
+    },
+    {
+      "name": "Mandalay",
+      "lat": -34.018902,
+      "lon": 18.624534,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Mellish",
+      "lat": -33.762434,
+      "lon": 18.717704,
+      "accuracy": "good",
+      "source": "NextTrain"
+    },
+    {
+      "name": "Melton Rose",
+      "lat": -33.989404,
+      "lon": 18.720734,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Mikpunt",
+      "lat": -33.72212,
+      "lon": 18.70751,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Mitchell's Plain",
+      "lat": -34.050262,
+      "lon": 18.619136,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Monte Vista",
+      "lat": -33.891659,
+      "lon": 18.548864,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Mowbray",
+      "lat": -33.946505,
+      "lon": 18.473874,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Muizenberg",
+      "lat": -34.109586,
+      "lon": 18.467881,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Muldersvlei",
+      "lat": -33.830997,
+      "lon": 18.82814,
+      "accuracy": "good",
+      "source": "NextTrain"
+    },
+    {
+      "name": "Mutual",
+      "lat": -33.922309,
+      "lon": 18.513664,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Ndabeni",
+      "lat": -33.928538,
+      "lon": 18.495207,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Netreg",
+      "lat": -33.952711,
+      "lon": 18.56355,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Newlands",
+      "lat": -33.974217,
+      "lon": 18.467607,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Nolungile",
+      "lat": -34.016941,
+      "lon": 18.648927,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Nonkqubela",
+      "lat": -34.026891,
+      "lon": 18.663094,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Nyanga",
+      "lat": -33.992837,
+      "lon": 18.560028,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Observatory",
+      "lat": -33.937964,
+      "lon": 18.471481,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Oosterzee",
+      "lat": -33.899973,
+      "lon": 18.607114,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Ottery",
+      "lat": -34.013491,
+      "lon": 18.4952,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Paarl",
+      "lat": -33.764976,
+      "lon": 18.964731,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Parow",
+      "lat": -33.909662,
+      "lon": 18.586289,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Pentech",
+      "lat": -33.934826,
+      "lon": 18.646189,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Philippi",
+      "lat": -34.013337,
+      "lon": 18.585021,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Pinelands",
+      "lat": -33.939619,
+      "lon": 18.49067,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Plumstead",
+      "lat": -34.021941,
+      "lon": 18.469698,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Retreat",
+      "lat": -34.059883,
+      "lon": 18.462989,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Romans River",
+      "lat": -33.474056,
+      "lon": 19.201581,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Rondebosch",
+      "lat": -33.962165,
+      "lon": 18.472316,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Rosebank",
+      "lat": -33.954731,
+      "lon": 18.473145,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Salt River",
+      "lat": -33.927229,
+      "lon": 18.465014,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Sarepta",
+      "lat": -33.926692,
+      "lon": 18.661232,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Simon's Town",
+      "lat": -34.186815,
+      "lon": 18.425507,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Soetendal",
+      "lat": -33.50752,
+      "lon": 18.98116,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Somerset West",
+      "lat": -34.08426,
+      "lon": 18.8415,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Southfield",
+      "lat": -34.032957,
+      "lon": 18.481678,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "St. James",
+      "lat": -34.11929,
+      "lon": 18.458444,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Steenberg",
+      "lat": -34.076677,
+      "lon": 18.463605,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Stellenbosch",
+      "lat": -33.938817,
+      "lon": 18.849678,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Steurhof",
+      "lat": -34.02912,
+      "lon": 18.468853,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Stikland",
+      "lat": -33.904503,
+      "lon": 18.657177,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Stock Road",
+      "lat": -34.014168,
+      "lon": 18.606095,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Strand",
+      "lat": -34.114952,
+      "lon": 18.832457,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Sunny Cove",
+      "lat": -34.14432,
+      "lon": 18.43715,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Thornton",
+      "lat": -33.918881,
+      "lon": 18.532477,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Tulbaghweg",
+      "lat": null,
+      "lon": null,
+      "accuracy": "missing",
+      "source": null
+    },
+    {
+      "name": "Tygerberg",
+      "lat": -33.907466,
+      "lon": 18.601305,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Unibell",
+      "lat": -33.93707,
+      "lon": 18.628522,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Van Der Stel",
+      "lat": -34.094946,
+      "lon": 18.852389,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Vasco",
+      "lat": -33.911189,
+      "lon": 18.558561,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Vlottenburg",
+      "lat": -33.962044,
+      "lon": 18.799883,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Voëlvlei",
+      "lat": null,
+      "lon": null,
+      "accuracy": "missing",
+      "source": null
+    },
+    {
+      "name": "Wellington",
+      "lat": -33.634618,
+      "lon": 18.991778,
+      "accuracy": "good",
+      "source": "NextTrain"
+    },
+    {
+      "name": "Wetton",
+      "lat": -34.001981,
+      "lon": 18.501131,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Wintervogel",
+      "lat": -33.629563,
+      "lon": 18.669953,
+      "accuracy": "good",
+      "source": "NextTrain"
+    },
+    {
+      "name": "Wittebome",
+      "lat": -34.013983,
+      "lon": 18.470749,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Wolseley",
+      "lat": -33.413014,
+      "lon": 19.196085,
+      "accuracy": "good",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Woltemade",
+      "lat": -33.922171,
+      "lon": 18.507651,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Woodstock",
+      "lat": -33.925269,
+      "lon": 18.446316,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Worcester",
+      "lat": -33.63333,
+      "lon": 19.43333,
+      "accuracy": "approximate",
+      "source": "Mapcarta"
+    },
+    {
+      "name": "Wynberg",
+      "lat": -34.004852,
+      "lon": 18.471209,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    },
+    {
+      "name": "Ysterplaat",
+      "lat": -33.919974,
+      "lon": 18.476748,
+      "accuracy": "good",
+      "source": "metabolismofcities (OpenStreetMap)"
+    }
+  ]
+}
