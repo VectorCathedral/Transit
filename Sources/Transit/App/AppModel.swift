@@ -64,7 +64,7 @@ final class AppModel {
     private var chosenStart: String?
     /// Where the rider is going. Nil when no trip is being planned.
     private(set) var tripEnd: String?
-    /// The train the rider picked for the trip.
+    /// The way of getting there that the rider picked.
     private(set) var journey: Journey?
 
     /// The train the rider picked. Nil follows the next one to their stop.
@@ -98,7 +98,7 @@ final class AppModel {
     func refresh() async {
         do {
             trips = try await feed.trips()
-            journey = journey?.updated(from: trips)
+            updateJourney()
             status = .ready
         } catch {
             // Keep the last known trips on screen and say that they may be old.
@@ -144,10 +144,10 @@ final class AppModel {
 
     var tripStart: String { chosenStart ?? homeStation }
 
-    /// Direct trains for the trip being planned, soonest arrival first.
-    var directJourneys: [Journey] {
+    /// Ways to make the trip being planned, soonest arrival first.
+    var journeyOptions: [Journey] {
         guard let tripEnd else { return [] }
-        return trips.directJourneys(from: tripStart, to: tripEnd)
+        return trips.journeys(from: tripStart, to: tripEnd)
     }
 
     /// The station picked so far, so the list can tick it.
@@ -172,13 +172,22 @@ final class AppModel {
         }
     }
 
-    /// Picks a train for the trip and follows it on the map too.
+    /// Picks a way to get there and follows its first train on the map too.
     func start(_ journey: Journey) {
         self.journey = journey
-        track(journey.trip)
+        track(journey.currentRide.trip)
     }
 
-    /// Goes back to the list of trains.
+    /// Brings the journey up to date, and moves on to the second train once the first is done.
+    private func updateJourney() {
+        guard let latest = journey?.updated(from: trips) else { return }
+        journey = latest
+        if !latest.hasArrived, latest.currentRide.trip.id != followedTripID {
+            track(latest.currentRide.trip)
+        }
+    }
+
+    /// Goes back to the list of ways to get there.
     func leaveJourney() {
         journey = nil
         followedTripID = nil

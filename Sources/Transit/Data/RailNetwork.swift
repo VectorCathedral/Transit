@@ -105,11 +105,6 @@ enum RailNetwork {
         routes.first { $0.id == id }!
     }
 
-    /// Whether one train can take a rider between two stations, whichever way it is going.
-    static func hasDirectRoute(between a: String, and b: String) -> Bool {
-        routes.contains { $0.stations.contains(a) && $0.stations.contains(b) }
-    }
-
     /// Every station once, in alphabetical order.
     static let stations: [String] = Set(routes.flatMap(\.stations)).sorted()
 

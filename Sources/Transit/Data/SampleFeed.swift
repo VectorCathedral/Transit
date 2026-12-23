@@ -73,8 +73,8 @@ struct SampleTrain: Sendable {
         outerStations.contains(a) || outerStations.contains(b) ? 400 : 88
     }
 
-    /// The trip this train is on, and the two after it. Three are needed because a train that has
-    /// just left a station only comes back the same way on the trip after next.
+    /// The trip this train is on, and the four after it. The trip planner needs to look that far
+    /// ahead to find a second train to change to.
     func trips(elapsed: TimeInterval, wallClock: TimeInterval) -> [Trip] {
         let route = RailNetwork.route(routeID)
         let runLength = Self.arrivals(along: route.stations).last ?? 0
@@ -91,7 +91,7 @@ struct SampleTrain: Sendable {
         let hasFinished = intoRun >= runLength
         let first = hasFinished ? run + 1 : run
 
-        return (first...first + 2).map { number in
+        return (first...first + 4).map { number in
             makeTrip(route: route, run: number, clock: total - Double(number) * halfCycle,
                      wallClock: wallClock)
         }
