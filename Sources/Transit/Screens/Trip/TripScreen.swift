@@ -19,7 +19,7 @@ struct TripScreen: View {
 
                 if let journey = model.journey {
                     JourneyDetail(journey: journey)
-                } else if model.tripEnd != nil {
+                } else if !model.destinations.isEmpty {
                     JourneyList()
                 } else if let trip = model.focusTrip {
                     header(for: trip)

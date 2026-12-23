@@ -12,16 +12,20 @@ struct StationSelection: Identifiable, Equatable, Sendable {
 }
 
 /// What the rider is picking a station for.
-enum StationChoice: String, Identifiable, Sendable {
-    case home, tripStart, tripEnd
+enum StationChoice: Identifiable, Hashable, Sendable {
+    case home, tripStart
+    /// One of the places the trip goes to, counted from 0.
+    case destination(Int)
+    case extraStop
 
-    var id: String { rawValue }
+    var id: Self { self }
 
     var title: String {
         switch self {
         case .home: "Choose your stop"
         case .tripStart: "Where are you starting?"
-        case .tripEnd: "Where are you going?"
+        case .destination: "Where are you going?"
+        case .extraStop: "Add a stop"
         }
     }
 }
@@ -54,7 +58,7 @@ final class AppModel {
             UserDefaults.standard.set(homeStation, forKey: "homeStation")
             followedTripID = nil
             // The trip starts at the rider's stop unless they picked another station.
-            if chosenStart == nil { journey = nil }
+            if chosenStart == nil { replan() }
         }
     }
 
@@ -62,8 +66,14 @@ final class AppModel {
 
     /// Where the trip starts, if it isn't the rider's own stop.
     private var chosenStart: String?
-    /// Where the rider is going. Nil when no trip is being planned.
-    private(set) var tripEnd: String?
+    /// Where the rider is going, in order. The last one is where the trip ends. Empty when no trip
+    /// is being planned.
+    private(set) var destinations: [String] = []
+    static let maximumDestinations = 5
+    /// Ways to make the trip, soonest arrival first.
+    private(set) var journeyOptions: [Journey] = []
+    /// The part of the trip that no train covers, if there are no options.
+    private(set) var journeyGap: JourneySearch.Gap?
     /// The way of getting there that the rider picked.
     private(set) var journey: Journey?
 
@@ -97,8 +107,10 @@ final class AppModel {
 
     func refresh() async {
         do {
-            trips = try await feed.trips()
+            // Allow four hours to reach each place in the plan.
+            trips = try await feed.trips(ahead: Double(max(1, destinations.count)) * 4 * 3600)
             updateJourney()
+            findJourneys()
             status = .ready
         } catch {
             // Keep the last known trips on screen and say that they may be old.
@@ -138,16 +150,41 @@ final class AppModel {
     func followNextTrain() {
         followedTripID = nil
         journey = nil
+        findJourneys()
     }
 
     // MARK: Planning a trip
 
     var tripStart: String { chosenStart ?? homeStation }
 
-    /// Ways to make the trip being planned, soonest arrival first.
-    var journeyOptions: [Journey] {
-        guard let tripEnd else { return [] }
-        return trips.journeys(from: tripStart, to: tripEnd)
+    /// Every station in the plan, from start to end.
+    private var tripStations: [String] { [tripStart] + destinations }
+
+    /// A station that comes twice in a row, which can't be planned.
+    var repeatedStation: String? {
+        zip(tripStations, destinations).first { $0 == $1 }?.0
+    }
+
+    var canAddStop: Bool {
+        !destinations.isEmpty && destinations.count < Self.maximumDestinations
+    }
+
+    private func findJourneys() {
+        guard !destinations.isEmpty, journey == nil, repeatedStation == nil else {
+            journeyOptions = []
+            journeyGap = nil
+            return
+        }
+        let result = JourneySearch(trips: trips).journeys(through: tripStations)
+        journeyOptions = result.journeys
+        journeyGap = result.gap
+    }
+
+    /// Starts over after the plan changed, with enough trips for its new length.
+    private func replan() {
+        journey = nil
+        findJourneys()
+        Task { await refresh() }
     }
 
     /// The station picked so far, so the list can tick it.
@@ -155,7 +192,8 @@ final class AppModel {
         switch choice {
         case .home: homeStation
         case .tripStart: tripStart
-        case .tripEnd: tripEnd
+        case .destination(let index): destinations.indices.contains(index) ? destinations[index] : nil
+        case .extraStop: nil
         }
     }
 
@@ -165,10 +203,18 @@ final class AppModel {
             homeStation = station
         case .tripStart:
             chosenStart = station
-            journey = nil
-        case .tripEnd:
-            tripEnd = station
-            journey = nil
+            replan()
+        case .destination(let index):
+            if destinations.indices.contains(index) {
+                destinations[index] = station
+            } else {
+                destinations.append(station)
+            }
+            replan()
+        case .extraStop:
+            guard canAddStop else { return }
+            destinations.append(station)
+            replan()
         }
     }
 
@@ -178,7 +224,7 @@ final class AppModel {
         track(journey.currentRide.trip)
     }
 
-    /// Brings the journey up to date, and moves on to the second train once the first is done.
+    /// Brings the journey up to date, and moves on to the next train once one is done.
     private func updateJourney() {
         guard let latest = journey?.updated(from: trips) else { return }
         journey = latest
@@ -191,19 +237,28 @@ final class AppModel {
     func leaveJourney() {
         journey = nil
         followedTripID = nil
+        findJourneys()
+    }
+
+    func removeDestination(at index: Int) {
+        guard destinations.indices.contains(index) else { return }
+        destinations.remove(at: index)
+        replan()
     }
 
     func reverseTrip() {
-        guard let end = tripEnd else { return }
-        tripEnd = tripStart
-        chosenStart = end
-        journey = nil
+        guard !destinations.isEmpty else { return }
+        let stations = Array(tripStations.reversed())
+        chosenStart = stations[0]
+        destinations = Array(stations.dropFirst())
+        replan()
     }
 
     func clearTrip() {
         chosenStart = nil
-        tripEnd = nil
+        destinations = []
         journey = nil
+        findJourneys()
     }
 
     var isFollowingChosenTrain: Bool {

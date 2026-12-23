@@ -36,18 +36,27 @@ struct Ride: Identifiable, Hashable, Sendable {
     }
 }
 
-/// A way to get from one station to another: one train, or two with a change between them.
+/// A way to get where the rider is going, one train after the other, through any stops on the way.
 struct Journey: Identifiable, Hashable, Sendable {
     /// Never empty.
     let rides: [Ride]
+    /// Which rides end at a station the rider asked for, in order. The others end in a change.
+    let stopEnds: [Int]
 
     var id: String { rides.map(\.id).joined(separator: ", ") }
 
     var board: Call { rides[0].board }
     var exit: Call { rides[rides.count - 1].exit }
 
-    /// Where the rider changes trains, if they have to.
-    var changeStation: String? { rides.count > 1 ? rides[0].exit.station : nil }
+    /// The stops before the last one.
+    var stopsOnTheWay: [String] { stopEnds.dropLast().map { rides[$0].exit.station } }
+
+    var changeCount: Int { rides.count - stopEnds.count }
+
+    /// Where the rider changes trains, if they do it once on the way to a single destination.
+    var changeStation: String? {
+        stopEnds.count == 1 && rides.count == 2 ? rides[0].exit.station : nil
+    }
 
     /// Time from the first train leaving to the last one arriving.
     var duration: TimeInterval { exit.secondsAway - board.secondsAway }
@@ -58,57 +67,30 @@ struct Journey: Identifiable, Hashable, Sendable {
     var currentRide: Ride { rides.first { !$0.hasArrived } ?? rides[rides.count - 1] }
 
     func updated(from trips: [Trip]) -> Journey {
-        Journey(rides: rides.map { $0.updated(from: trips) })
+        Journey(rides: rides.map { $0.updated(from: trips) }, stopEnds: stopEnds)
     }
-}
 
-extension Array where Element == Trip {
-    /// The best ways to get between two stations with one change at most, earliest arrival first.
-    /// `changeTime` is the least time the rider gets to walk between two trains.
-    func journeys(from start: String, to end: String, changeTime: TimeInterval = 120,
-                  limit: Int = 4) -> [Journey] {
-        guard start != end else { return [] }
-        var found: [Journey] = []
+    /// True if both leave and arrive in the same minute.
+    func looksLike(_ other: Journey) -> Bool {
+        Wording.minutes(board.secondsAway) == Wording.minutes(other.board.secondsAway)
+            && Wording.minutes(exit.secondsAway) == Wording.minutes(other.exit.secondsAway)
+    }
 
-        // Every train that stops at the destination, with a quick way to look up its stops.
-        let arriving = compactMap { trip -> (trip: Trip, exit: Int, stops: [String: Int])? in
-            guard let exit = trip.calls.firstIndex(where: { $0.station == end }), exit > 0 else { return nil }
-            let stops = Dictionary(uniqueKeysWithValues: trip.calls.enumerated().map { ($1.station, $0) })
-            return (trip, exit, stops)
-        }
+    // MARK: Instructions
 
-        for first in self {
-            guard let board = first.calls.firstIndex(where: { $0.station == start }),
-                  !first.calls[board].hasDeparted else { continue }
+    func boardNote(forRide index: Int) -> String {
+        staysOn(afterRide: index - 1) ? "Stay on this train" : "Get on here"
+    }
 
-            if let exit = first.calls.firstIndex(where: { $0.station == end }), exit > board {
-                found.append(Journey(rides: [Ride(trip: first, boardIndex: board, exitIndex: exit)]))
-                continue
-            }
-            for second in arriving where second.trip.id != first.id {
-                // Change at the first station where the second train can still be caught.
-                for exit in first.calls.indices where exit > board {
-                    guard let change = second.stops[first.calls[exit].station], change < second.exit,
-                          second.trip.calls[change].secondsAway >= first.calls[exit].secondsAway + changeTime
-                    else { continue }
-                    found.append(Journey(rides: [
-                        Ride(trip: first, boardIndex: board, exitIndex: exit),
-                        Ride(trip: second.trip, boardIndex: change, exitIndex: second.exit),
-                    ]))
-                    break
-                }
-            }
-        }
+    func exitNote(forRide index: Int) -> String {
+        guard let stop = stopEnds.firstIndex(of: index) else { return "Change trains here" }
+        if index == rides.count - 1 { return "Get off here" }
+        return "Stop \(stop + 1), " + (staysOn(afterRide: index) ? "stay on the train" : "get off here")
+    }
 
-        // Soonest arrival first, then fewest changes, then the one that lets the rider leave latest.
-        found.sort {
-            if $0.exit.secondsAway != $1.exit.secondsAway { return $0.exit.secondsAway < $1.exit.secondsAway }
-            if $0.rides.count != $1.rides.count { return $0.rides.count < $1.rides.count }
-            return $0.board.secondsAway > $1.board.secondsAway
-        }
-        // Several ways of catching the same last train are really one option.
-        var lastTrains = Set<String>()
-        let options = found.filter { lastTrains.insert($0.rides[$0.rides.count - 1].trip.id).inserted }
-        return [Journey](options.prefix(limit))
+    /// Whether the next ride is on the same train.
+    private func staysOn(afterRide index: Int) -> Bool {
+        rides.indices.contains(index) && rides.indices.contains(index + 1)
+            && rides[index].trip.id == rides[index + 1].trip.id
     }
 }

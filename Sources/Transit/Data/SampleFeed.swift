@@ -19,10 +19,10 @@ actor SampleFeed: TrainFeed {
         speed = newSpeed
     }
 
-    func trips() -> [Trip] {
+    func trips(ahead seconds: TimeInterval) -> [Trip] {
         advance()
         return SampleTrain.all.flatMap {
-            $0.trips(elapsed: elapsed, wallClock: Date().timeIntervalSince(startedAt))
+            $0.trips(elapsed: elapsed, wallClock: Date().timeIntervalSince(startedAt), ahead: seconds)
         }
     }
 
@@ -73,9 +73,8 @@ struct SampleTrain: Sendable {
         outerStations.contains(a) || outerStations.contains(b) ? 400 : 88
     }
 
-    /// The trip this train is on, and the four after it. The trip planner needs to look that far
-    /// ahead to find a second train to change to.
-    func trips(elapsed: TimeInterval, wallClock: TimeInterval) -> [Trip] {
+    /// The trip this train is on, and the ones after it.
+    func trips(elapsed: TimeInterval, wallClock: TimeInterval, ahead: TimeInterval) -> [Trip] {
         let route = RailNetwork.route(routeID)
         let runLength = Self.arrivals(along: route.stations).last ?? 0
         let halfCycle = runLength + Self.turnaround
@@ -91,7 +90,9 @@ struct SampleTrain: Sendable {
         let hasFinished = intoRun >= runLength
         let first = hasFinished ? run + 1 : run
 
-        return (first...first + 4).map { number in
+        // At least five, so that a slow train still comes back the same way.
+        let count = max(5, Int((ahead / halfCycle).rounded(.up)) + 1)
+        return (first..<first + count).map { number in
             makeTrip(route: route, run: number, clock: total - Double(number) * halfCycle,
                      wallClock: wallClock)
         }

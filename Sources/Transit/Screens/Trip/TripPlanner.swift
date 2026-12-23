@@ -1,29 +1,45 @@
 import SwiftUI
 
-/// Where the trip starts and ends.
+/// Where the trip starts, stops on the way and ends.
 struct TripEndsCard: View {
     @Environment(AppModel.self) private var model
+
+    private var hasExtraStops: Bool { model.destinations.count > 1 }
 
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                row(label: "From", station: model.tripStart, choice: .tripStart) {
-                    Circle()
-                        .strokeBorder(Theme.ink, lineWidth: 3.5)
+                row(label: "From", station: model.tripStart, isEnd: false, choice: .tripStart)
+                if model.destinations.isEmpty {
+                    Divider().overlay(Theme.rule)
+                    row(label: "Where to?", station: nil, isEnd: true, choice: .destination(0))
                 }
-                Divider().overlay(Theme.rule)
-                row(label: "Where to?", station: model.tripEnd, choice: .tripEnd) {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(Theme.ink)
+                ForEach(Array(model.destinations.enumerated()), id: \.offset) { index, station in
+                    Divider().overlay(Theme.rule)
+                    HStack(spacing: 0) {
+                        row(label: label(at: index), station: station,
+                            isEnd: index == model.destinations.count - 1, choice: .destination(index))
+                        if hasExtraStops {
+                            iconButton("xmark", label: "Remove \(station)") {
+                                model.removeDestination(at: index)
+                            }
+                        }
+                    }
+                }
+                if model.canAddStop {
+                    Divider().overlay(Theme.rule)
+                    addButton
                 }
             }
-            if model.tripEnd != nil {
+            if !model.destinations.isEmpty {
                 VStack(spacing: 0) {
                     iconButton("arrow.up.arrow.down", label: "Reverse the trip") {
                         model.reverseTrip()
                     }
-                    iconButton("xmark", label: "Clear the trip") {
-                        model.clearTrip()
+                    if !hasExtraStops {
+                        iconButton("xmark", label: "Clear the trip") {
+                            model.clearTrip()
+                        }
                     }
                 }
                 .padding(.trailing, 6)
@@ -32,13 +48,37 @@ struct TripEndsCard: View {
         .cardStyle()
     }
 
-    private func row<Marker: View>(label: String, station: String?, choice: StationChoice,
-                                   @ViewBuilder marker: () -> Marker) -> some View {
+    private func label(at index: Int) -> String {
+        if !hasExtraStops { return "Where to?" }
+        return index == model.destinations.count - 1 ? "Last stop" : "Stop \(index + 1)"
+    }
+
+    private var addButton: some View {
+        Button {
+            model.choosing = .extraStop
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .frame(width: 22)
+                Text("Add a stop")
+                    .font(.callout.weight(.bold))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func row(label: String, station: String?, isEnd: Bool, choice: StationChoice) -> some View {
         Button {
             model.choosing = choice
         } label: {
             HStack(spacing: 14) {
-                marker()
+                marker(isEnd: isEnd)
                     .frame(width: 14, height: 14)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
@@ -48,15 +88,25 @@ struct TripEndsCard: View {
                     Text(station ?? "Choose a station")
                         .font(.callout.weight(.bold))
                         .foregroundStyle(station == nil ? Theme.tertiary : Theme.ink)
+                        .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
+            .padding(.leading, 16)
             .frame(minHeight: 62)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func marker(isEnd: Bool) -> some View {
+        if isEnd {
+            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.ink)
+        } else {
+            Circle().strokeBorder(Theme.ink, lineWidth: 3.5)
+        }
     }
 
     private func iconButton(_ name: String, label: String, action: @escaping () -> Void) -> some View {
@@ -101,10 +151,13 @@ struct JourneyList: View {
     }
 
     private var emptyMessage: String {
-        let start = model.tripStart
-        let end = model.tripEnd ?? ""
-        if start == end { return "You're already there. Choose a different station." }
-        return "No trains can get you from \(start) to \(end) at the moment, even with a change."
+        if let station = model.repeatedStation {
+            return model.destinations.count == 1
+                ? "You're already there. Choose a different station."
+                : "\(station) is in your trip twice in a row. Change or remove one of them."
+        }
+        guard let gap = model.journeyGap else { return "Finding trains" }
+        return "No trains can get you from \(gap.start) to \(gap.end) at the moment, even with a change."
     }
 }
 
@@ -119,8 +172,15 @@ private struct JourneyRow: View {
     }
 
     private var summary: String {
-        let route = journey.changeStation.map { "Change at \($0)" }
-            ?? "Direct on train \(journey.rides[0].trip.trainNumber)"
+        let route: String
+        if !journey.stopsOnTheWay.isEmpty {
+            let changes = Wording.changes(journey.changeCount)
+            route = changes.prefix(1).uppercased() + changes.dropFirst()
+        } else if let station = journey.changeStation {
+            route = "Change at \(station)"
+        } else {
+            route = "Direct on train \(journey.rides[0].trip.trainNumber)"
+        }
         return "\(route), \(Wording.eta(journey.duration)) trip"
     }
 
@@ -173,7 +233,16 @@ struct JourneyDetail: View {
         if journey.hasArrived { return "You have arrived" }
         let minutes = Wording.minutes(journey.exit.secondsAway)
         let time = minutes == 0 ? "now" : "in \(Wording.eta(journey.exit.secondsAway))"
-        return "Get off at \(journey.exit.station) \(time)"
+        let action = journey.stopsOnTheWay.isEmpty ? "Get off at" : "Reach"
+        return "\(action) \(journey.exit.station) \(time)"
+    }
+
+    private var summary: String {
+        if !journey.stopsOnTheWay.isEmpty {
+            let stops = journey.stopsOnTheWay.joined(separator: ", ")
+            return "Via \(stops), with \(Wording.changes(journey.changeCount))"
+        }
+        return journey.changeStation.map { "One change, at \($0)" } ?? "Direct, no changes"
     }
 
     var body: some View {
@@ -192,13 +261,14 @@ struct JourneyDetail: View {
             Text(title)
                 .font(.title.bold())
                 .foregroundStyle(Theme.ink)
-            Text(journey.changeStation.map { "One change, at \($0)" } ?? "Direct, no changes")
+            Text(summary)
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
         }
 
-        ForEach(journey.rides) { ride in
-            RideCard(ride: ride, isLast: ride.id == journey.rides.last?.id)
+        ForEach(Array(journey.rides.enumerated()), id: \.element.id) { index, ride in
+            RideCard(ride: ride, boardNote: journey.boardNote(forRide: index),
+                     exitNote: journey.exitNote(forRide: index))
         }
     }
 }
@@ -206,8 +276,9 @@ struct JourneyDetail: View {
 /// One train of the journey, from getting on to getting off.
 private struct RideCard: View {
     let ride: Ride
-    /// False when the rider changes to another train afterwards.
-    let isLast: Bool
+    /// What to do at the first and last station, such as "Change trains here".
+    let boardNote: String
+    let exitNote: String
 
     @Environment(AppModel.self) private var model
 
@@ -263,8 +334,8 @@ private struct RideCard: View {
     }
 
     private func note(at index: Int) -> String? {
-        if index == ride.boardIndex { return "Get on here" }
-        if index == ride.exitIndex { return isLast ? "Get off here" : "Change trains here" }
+        if index == ride.boardIndex { return boardNote }
+        if index == ride.exitIndex { return exitNote }
         return nil
     }
 

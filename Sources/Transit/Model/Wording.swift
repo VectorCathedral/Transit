@@ -30,6 +30,14 @@ enum Wording {
         trip.minutesLate == 0 ? "On time" : "\(trip.minutesLate) min late"
     }
 
+    static func changes(_ count: Int) -> String {
+        switch count {
+        case 0: "no changes"
+        case 1: "1 change"
+        default: "\(count) changes"
+        }
+    }
+
     static func trains(_ count: Int) -> String {
         switch count {
         case 0: "No trains"
