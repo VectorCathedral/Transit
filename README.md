@@ -17,7 +17,7 @@ Transit is a train tracking app for iPhone, built with SwiftUI for Cape Town's c
 |---|---|
 | iPhone app with simulated trains | Built, and running on an iPhone |
 | Nearest station from the phone's location | In progress |
-| Trip planner | In the iPhone app, with changes of train and up to five stops. Set times only in the web preview so far |
+| Trip planner | In the iPhone app, with changes of train, up to five stops, and set times or a length of stay at each stop |
 | Server and database | Being designed |
 | Tracking box on the train | Planned |
 
@@ -118,12 +118,12 @@ This needs coordinates for all 125 stations. So far 118 are found, Worcester's i
 
 ### Trip planner
 
-The planner is being moved from the web preview to the iPhone app one step at a time:
+The planner was moved from the web preview to the iPhone app one step at a time:
 
 1. Direct trains between two stations (done)
 2. Trips with one change of trains (done)
 3. Extra stops along the way (done)
-4. How long to stay at each stop, or set times
+4. How long to stay at each stop, or set times (done)
 
 `Model/JourneySearch.swift` finds the trains, `Model/Journey.swift` holds the result, and `Screens/Trip/TripPlanner.swift` shows them. The trip starts at your stop unless you choose another station.
 

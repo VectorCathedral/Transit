@@ -26,6 +26,9 @@ struct RootView: View {
         .sheet(item: $model.openStation) { selection in
             StationSheet(station: selection.name)
         }
+        .sheet(item: $model.stopTimeEditor) { editor in
+            StopTimeSheet(editor: editor)
+        }
         .sheet(isPresented: $model.isShowingSampleInfo) {
             SampleInfoSheet()
         }

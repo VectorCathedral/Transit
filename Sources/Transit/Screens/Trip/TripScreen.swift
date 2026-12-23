@@ -8,10 +8,14 @@ struct TripScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Trip")
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(Theme.ink)
-                    .padding(.top, 8)
+                HStack {
+                    Text("Trip")
+                        .font(.largeTitle.bold())
+                        .foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    if model.isSample { sampleClock }
+                }
+                .padding(.top, 8)
 
                 if model.status == .offline { OfflineBanner() }
 
@@ -37,6 +41,21 @@ struct TripScreen: View {
         }
         .background(Theme.background)
         .onChange(of: model.focusTrip?.id) { showsEarlierStops = false }
+    }
+
+    private var sampleClock: some View {
+        Button {
+            model.isShowingSampleInfo = true
+        } label: {
+            Text("Sample time \(Wording.clock(model.now))")
+                .font(.footnote.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows how fast the sample runs")
     }
 
     private func header(for trip: Trip) -> some View {

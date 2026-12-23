@@ -19,11 +19,12 @@ actor SampleFeed: TrainFeed {
         speed = newSpeed
     }
 
-    func trips(ahead seconds: TimeInterval) -> [Trip] {
+    func update(ahead seconds: TimeInterval) -> FeedUpdate {
         advance()
-        return SampleTrain.all.flatMap {
+        let trips = SampleTrain.all.flatMap {
             $0.trips(elapsed: elapsed, wallClock: Date().timeIntervalSince(startedAt), ahead: seconds)
         }
+        return FeedUpdate(time: startedAt.addingTimeInterval(elapsed), trips: trips)
     }
 
     private func advance() {

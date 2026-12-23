@@ -15,6 +15,29 @@ enum Wording {
         return rest == 0 ? "\(total / 60) h" : "\(total / 60) h \(rest) min"
     }
 
+    /// A time of day, such as "15:30".
+    static func clock(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let minute = parts.minute ?? 0
+        let hour = parts.hour ?? 0
+        return (hour < 10 ? "0" : "") + "\(hour):" + (minute < 10 ? "0" : "") + "\(minute)"
+    }
+
+    /// The same, with the day of the week if it isn't today: "15:30 on Thursday".
+    static func clock(_ date: Date, today: Date) -> String {
+        if Calendar.current.isDate(date, inSameDayAs: today) { return clock(date) }
+        return "\(clock(date)) on \(date.formatted(.dateTime.weekday(.wide)))"
+    }
+
+    /// "15:30 to 16:20" or "30 min". Nil when just passing through.
+    static func stopTime(_ time: StopTime) -> String? {
+        switch time {
+        case .passingThrough: nil
+        case .atLeast(let minutes): eta(Double(minutes) * 60)
+        case .window(let from, let until): "\(clock(from)) to \(clock(until))"
+        }
+    }
+
     static func lastReport(_ trip: Trip) -> String {
         guard trip.isRunning else { return "On the timetable, not running yet" }
         switch trip.signal {

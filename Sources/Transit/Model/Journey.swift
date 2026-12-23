@@ -42,6 +42,14 @@ struct Journey: Identifiable, Hashable, Sendable {
     let rides: [Ride]
     /// Which rides end at a station the rider asked for, in order. The others end in a change.
     let stopEnds: [Int]
+    /// Stops the rider reaches after the time they set.
+    var lateStops: [LateStop] = []
+
+    struct LateStop: Hashable, Sendable {
+        let station: String
+        let seconds: TimeInterval
+        let from: Date
+    }
 
     var id: String { rides.map(\.id).joined(separator: ", ") }
 
@@ -67,7 +75,8 @@ struct Journey: Identifiable, Hashable, Sendable {
     var currentRide: Ride { rides.first { !$0.hasArrived } ?? rides[rides.count - 1] }
 
     func updated(from trips: [Trip]) -> Journey {
-        Journey(rides: rides.map { $0.updated(from: trips) }, stopEnds: stopEnds)
+        Journey(rides: rides.map { $0.updated(from: trips) }, stopEnds: stopEnds,
+                lateStops: lateStops)
     }
 
     /// True if both leave and arrive in the same minute.
@@ -86,6 +95,13 @@ struct Journey: Identifiable, Hashable, Sendable {
         guard let stop = stopEnds.firstIndex(of: index) else { return "Change trains here" }
         if index == rides.count - 1 { return "Get off here" }
         return "Stop \(stop + 1), " + (staysOn(afterRide: index) ? "stay on the train" : "get off here")
+    }
+
+    /// The train to catch after a stop, while it still has to leave.
+    func nextBoard(afterRide index: Int) -> Call? {
+        guard stopEnds.dropLast().contains(index), !rides[index + 1].board.hasDeparted,
+              !rides[index + 1].hasArrived else { return nil }
+        return rides[index + 1].board
     }
 
     /// Whether the next ride is on the same train.

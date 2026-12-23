@@ -30,6 +30,19 @@ enum StationChoice: Identifiable, Hashable, Sendable {
     }
 }
 
+/// A stop whose times are open in a sheet.
+struct StopTimeEditor: Identifiable, Sendable {
+    /// Its position in the trip's destinations.
+    let index: Int
+    let station: String
+    let time: StopTime
+    /// The times to start the pickers at.
+    let from: Date
+    let until: Date
+
+    var id: Int { index }
+}
+
 /// Everything the screens share: the latest trips and the rider's choices.
 @MainActor
 @Observable
@@ -40,6 +53,8 @@ final class AppModel {
 
     private(set) var trips: [Trip] = []
     private(set) var status: Status = .loading
+    /// The feed's clock at the last update.
+    private(set) var now = Date()
 
     var tab: AppTab = .map
     /// Shows one line on the map and fades the rest. Nil shows them all.
@@ -51,6 +66,7 @@ final class AppModel {
     var choosing: StationChoice?
     var isShowingSampleInfo = false
     var openStation: StationSelection?
+    var stopTimeEditor: StopTimeEditor?
 
     /// The rider's own station, remembered between launches.
     var homeStation: String {
@@ -68,12 +84,12 @@ final class AppModel {
     private var chosenStart: String?
     /// Where the rider is going, in order. The last one is where the trip ends. Empty when no trip
     /// is being planned.
-    private(set) var destinations: [String] = []
+    private(set) var destinations: [Destination] = []
     static let maximumDestinations = 5
     /// Ways to make the trip, soonest arrival first.
     private(set) var journeyOptions: [Journey] = []
-    /// The part of the trip that no train covers, if there are no options.
-    private(set) var journeyGap: JourneySearch.Gap?
+    /// Why there are no options, if there are none.
+    private(set) var journeyProblem: JourneySearch.Problem?
     /// The way of getting there that the rider picked.
     private(set) var journey: Journey?
 
@@ -107,8 +123,9 @@ final class AppModel {
 
     func refresh() async {
         do {
-            // Allow four hours to reach each place in the plan.
-            trips = try await feed.trips(ahead: Double(max(1, destinations.count)) * 4 * 3600)
+            let update = try await feed.update(ahead: planLength)
+            trips = update.trips
+            now = update.time
             updateJourney()
             findJourneys()
             status = .ready
@@ -116,6 +133,20 @@ final class AppModel {
             // Keep the last known trips on screen and say that they may be old.
             status = .offline
         }
+    }
+
+    /// How far ahead the plan needs trips. Allows four hours to reach each place, on top of the
+    /// time spent at the stops.
+    private var planLength: TimeInterval {
+        var length = Double(max(1, destinations.count)) * 4 * 3600
+        for stop in destinations.dropLast() {
+            switch stop.time {
+            case .passingThrough: break
+            case .atLeast(let minutes): length += Double(minutes) * 60
+            case .window(_, let until): length = max(length, until.timeIntervalSince(now) + 4 * 3600 * Double(destinations.count))
+            }
+        }
+        return length
     }
 
     /// Follows a train the rider tapped, in place of any trip they were planning.
@@ -158,11 +189,11 @@ final class AppModel {
     var tripStart: String { chosenStart ?? homeStation }
 
     /// Every station in the plan, from start to end.
-    private var tripStations: [String] { [tripStart] + destinations }
+    private var tripStations: [String] { [tripStart] + destinations.map(\.station) }
 
     /// A station that comes twice in a row, which can't be planned.
     var repeatedStation: String? {
-        zip(tripStations, destinations).first { $0 == $1 }?.0
+        zip(tripStations, tripStations.dropFirst()).first { $0 == $1 }?.0
     }
 
     var canAddStop: Bool {
@@ -172,12 +203,12 @@ final class AppModel {
     private func findJourneys() {
         guard !destinations.isEmpty, journey == nil, repeatedStation == nil else {
             journeyOptions = []
-            journeyGap = nil
+            journeyProblem = nil
             return
         }
-        let result = JourneySearch(trips: trips).journeys(through: tripStations)
+        let result = JourneySearch(trips: trips, now: now).journeys(from: tripStart, to: destinations)
         journeyOptions = result.journeys
-        journeyGap = result.gap
+        journeyProblem = result.problem
     }
 
     /// Starts over after the plan changed, with enough trips for its new length.
@@ -192,7 +223,7 @@ final class AppModel {
         switch choice {
         case .home: homeStation
         case .tripStart: tripStart
-        case .destination(let index): destinations.indices.contains(index) ? destinations[index] : nil
+        case .destination(let index): destinations.indices.contains(index) ? destinations[index].station : nil
         case .extraStop: nil
         }
     }
@@ -206,14 +237,14 @@ final class AppModel {
             replan()
         case .destination(let index):
             if destinations.indices.contains(index) {
-                destinations[index] = station
+                destinations[index].station = station
             } else {
-                destinations.append(station)
+                destinations.append(Destination(station: station))
             }
             replan()
         case .extraStop:
             guard canAddStop else { return }
-            destinations.append(station)
+            destinations.append(Destination(station: station))
             replan()
         }
     }
@@ -240,6 +271,43 @@ final class AppModel {
         findJourneys()
     }
 
+    // MARK: Time at a stop
+
+    /// Whether the rider set times at a stop. The planner then shows times instead of countdowns.
+    var usesClock: Bool { destinations.dropLast().contains { $0.time.isWindow } }
+
+    func clock(_ call: Call) -> String {
+        Wording.clock(now.addingTimeInterval(call.secondsAway), today: now)
+    }
+
+    func editTime(at index: Int) {
+        guard destinations.indices.contains(index) else { return }
+        let stop = destinations[index]
+        // Suggest an hour from now, starting on a quarter of an hour.
+        let quarter: TimeInterval = 15 * 60
+        var from = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / quarter).rounded(.up) * quarter + 3600)
+        var until = from.addingTimeInterval(3600)
+        if !Calendar.current.isDate(until, inSameDayAs: from) {
+            until = Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: from) ?? until
+        }
+        if case .window(let start, let end) = stop.time { (from, until) = (start, end) }
+        stopTimeEditor = StopTimeEditor(index: index, station: stop.station, time: stop.time,
+                                        from: from, until: until)
+    }
+
+    /// Returns false if the second time isn't later than the first.
+    func setTimes(from: Date, until: Date, at index: Int) -> Bool {
+        guard let time = StopTime.window(from: from, until: until, after: now) else { return false }
+        setTime(time, at: index)
+        return true
+    }
+
+    func setTime(_ time: StopTime, at index: Int) {
+        guard destinations.indices.contains(index) else { return }
+        destinations[index].time = time
+        replan()
+    }
+
     func removeDestination(at index: Int) {
         guard destinations.indices.contains(index) else { return }
         destinations.remove(at: index)
@@ -248,9 +316,10 @@ final class AppModel {
 
     func reverseTrip() {
         guard !destinations.isEmpty else { return }
-        let stations = Array(tripStations.reversed())
-        chosenStart = stations[0]
-        destinations = Array(stations.dropFirst())
+        // Each stop keeps its times. The place the trip started from has none.
+        let stops = [Destination(station: tripStart)] + destinations
+        chosenStart = stops[stops.count - 1].station
+        destinations = stops.dropLast().reversed()
         replan()
     }
 
